@@ -19,6 +19,11 @@ const followingView = feedRoute && route.get("akis") === "takip";
 const savedView = feedRoute && route.get("akis") === "kayit";
 const notificationView = feedRoute && route.get("akis") === "bildirim";
 const markRead = document.querySelector("#mark-read");
+const reportDialog = document.querySelector("#report-dialog");
+const reportForm = document.querySelector("#report-form");
+const reportStatus = document.querySelector("#report-status");
+const reportSubmit = reportForm.querySelector("button[type=submit]");
+let reportTarget;
 const followButton = document.querySelector("#follow-reader");
 const followStatus = document.querySelector("#follow-status");
 const validReader = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -34,6 +39,50 @@ function node(tag, text) {
   element.textContent = text;
   return element;
 }
+
+function reportButton(kind, id) {
+  const button = node("button", "Bildir");
+  button.type = "button";
+  button.setAttribute("aria-label", kind === "post" ? "Alıntıyı bildir" : "Yanıtı bildir");
+  button.onclick = () => {
+    reportTarget = {kind, id};
+    reportForm.reset();
+    reportStatus.textContent = "";
+    reportDialog.showModal();
+  };
+  return button;
+}
+
+reportForm.onsubmit = async event => {
+  event.preventDefault();
+  if (!userId || !reportTarget || reportSubmit.disabled) return;
+  const target = reportTarget;
+  const reporter = userId;
+  reportSubmit.disabled = true;
+  try {
+    const {error} = await client.from("community_reports").insert({
+      reporter_id:reporter,
+      [target.kind === "post" ? "post_id" : "reply_id"]:target.id,
+      reason:reportForm.elements.reason.value
+    });
+    if (reportTarget !== target || userId !== reporter || !reportDialog.open) return;
+    if (error?.code === "23505") {
+      reportStatus.textContent = "Bu içeriği daha önce bildirdin.";
+      return;
+    }
+    if (error) throw error;
+    reportDialog.close();
+    status.textContent = "Bildirimin inceleme için alındı.";
+  } catch {
+    if (reportTarget === target && userId === reporter) {
+      reportStatus.textContent = "Bildirim gönderilemedi. Tekrar dene.";
+    }
+  } finally {
+    reportSubmit.disabled = false;
+  }
+};
+
+document.querySelector("#cancel-report").onclick = () => reportDialog.close();
 
 const postDate = new Intl.DateTimeFormat("tr", {dateStyle:"medium", timeStyle:"short"});
 
@@ -99,6 +148,8 @@ function repliesFor(postId) {
         }
       };
       item.append(remove);
+    } else if (userId) {
+      item.append(reportButton("reply", reply.id));
     }
     return item;
   }
@@ -242,6 +293,8 @@ function cardFor(post, bookmarkState) {
       }
     };
     actions.append(remove);
+  } else if (userId) {
+    actions.append(reportButton("post", post.id));
   }
   if (actions.childElementCount) content.append(actions);
   const replies = repliesFor(post.id);
@@ -402,6 +455,8 @@ async function sessionChanged(session) {
   const id = session?.user?.id ?? null;
   if (id === userId) return;
   userId = id;
+  reportTarget = null;
+  if (reportDialog.open) reportDialog.close();
   username = null;
   revision++;
   posts.replaceChildren();

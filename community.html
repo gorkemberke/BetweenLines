@@ -72,6 +72,11 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .notification{padding:.8rem 1.1rem;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .notification[data-unread]{background:#eef3e7}
 .notification small{display:block;margin-top:.2rem}
+#report-dialog{width:min(26rem,calc(100% - 2rem));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:.8rem;padding:1.1rem}
+#report-dialog::backdrop{background:#1b3029aa}
+#report-dialog h2{margin:0}
+#report-dialog select{display:block;width:100%;font:inherit;padding:.5rem;background:white;color:var(--ink);border:1px solid #779285;border-radius:.4rem}
+#report-status:empty{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script type="module" src="community.js"></script>
@@ -107,5 +112,22 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <button type="button" id="more-posts" hidden>Daha fazla göster</button>
 </main>
 </div>
+<dialog id="report-dialog" aria-labelledby="report-title">
+<h2 id="report-title">İçeriği bildir</h2>
+<form id="report-form">
+<label>Bildirme nedeni
+<select name="reason" required>
+<option value="">Bir neden seç</option>
+<option value="spam">Spam</option>
+<option value="harassment">Taciz veya zorbalık</option>
+<option value="hate">Nefret söylemi</option>
+<option value="other">Diğer</option>
+</select>
+</label>
+<p id="report-status" role="status"></p>
+<button type="submit">Bildir</button>
+<button type="button" id="cancel-report">Vazgeç</button>
+</form>
+</dialog>
 </body>
 </html>
