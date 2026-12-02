@@ -15,6 +15,9 @@ article,form{background:#fffdf7;border:1px solid #dfd9cb;border-radius:1rem;padd
 h2{margin:0;font-size:1.5rem}blockquote{font-size:1.35rem;border-left:3px solid #ac7940;margin:1rem 0;padding-left:1rem}
 label{display:block;margin-bottom:.75rem}input,textarea{display:block;width:100%;font:inherit;padding:.6rem;border:1px solid #938f81;border-radius:.4rem;background:#fff}
 textarea{min-height:5rem;resize:vertical}small{color:#53645b}article form{padding:0;border:0;background:transparent}
+.book-group{margin:1.35rem 0 1.8rem}
+.book-group>small{display:block;margin:.2rem 0 .55rem}
+.book-group article blockquote{margin-top:0}
 .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.65rem}
 #shared-post article{border-color:#ac7940}dialog{width:min(30rem,calc(100% - 2rem));border:1px solid #dfd9cb;border-radius:1rem;padding:1.25rem;background:#fffdf7;color:#253931}dialog::backdrop{background:#203b3180}
 dialog form{padding:0;border:0;background:none;margin:0}
@@ -98,10 +101,10 @@ document.querySelector("#copy-link").onclick = async () => {
   }
 };
 
-function quoteCard(post) {
+function quoteCard(post, showBook = true) {
   const card = element("article", "");
-  card.append(element("h2", post.book), element("small", post.author),
-    element("blockquote", post.quote), element("p", post.note));
+  if (showBook) card.append(element("h2", post.book), element("small", post.author));
+  card.append(element("blockquote", post.quote), element("p", post.note));
   return card;
 }
 
@@ -206,6 +209,28 @@ document.querySelector("#cancel-edit").onclick = () => {
   finishEdit();
 };
 
+const bookOrder = new Intl.Collator("tr");
+
+function bookKey(value) {
+  return value.trim().normalize("NFC").replace(/\s+/gu, " ").toLocaleLowerCase("tr");
+}
+
+function searchKey(value) {
+  return bookKey(value).normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+}
+
+function groupByBook(visible) {
+  const groups = new Map();
+  for (const post of visible) {
+    const key = JSON.stringify([bookKey(post.book), bookKey(post.author)]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(post);
+  }
+  return [...groups.values()].sort(([a], [b]) =>
+    bookOrder.compare(a.book, b.book) || bookOrder.compare(a.author, b.author)
+  );
+}
+
 function render() {
   const showCompose = view === "new" || editingPost !== null;
   document.querySelector("#browse").hidden = showCompose;
@@ -217,56 +242,71 @@ function render() {
   document.querySelectorAll("[data-view]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.view === view);
   });
-  const query = search.value.trim().toLocaleLowerCase("tr");
+  const query = searchKey(search.value);
+  const discovering = view === "discover";
   const visible = state.posts.filter(post => {
     if (view === "saved") return state.saved.includes(post.id);
     if (post.sharedOnly) return false;
-    if (view === "discover") return (post.book + " " + post.author).toLocaleLowerCase("tr").includes(query);
+    if (discovering) return searchKey(post.book + " " + post.author).includes(query);
     return true;
   });
   posts.replaceChildren();
   if (!visible.length) posts.append(element("p", view === "saved" ? "Henüz kaydedilmiş alıntı yok." : "Aramana uygun kitap bulunamadı."));
-  for (const post of visible) {
-    const card = quoteCard(post);
-    const save = saveButton(post);
-    const actions = element("div", "");
-    actions.className = "actions";
-    const shareButton = element("button", "Paylaş");
-    shareButton.type = "button";
-    shareButton.onclick = () => share(post);
-    actions.append(save, shareButton);
-    if (!post.sharedOnly && !examples.some(example => example.id === post.id)) {
-      const editButton = element("button", "Düzenle");
-      editButton.type = "button";
-      editButton.onclick = () => startEdit(post);
-      actions.append(editButton);
+  if (discovering) {
+    for (const group of groupByBook(visible)) {
+      const {book, author} = group[0];
+      const section = element("section", "");
+      section.className = "book-group";
+      section.setAttribute("aria-label", book + " · " + author);
+      section.append(element("h2", book), element("small", author + " · " + group.length + " alıntı"));
+      for (const post of group) section.append(feedCard(post, false));
+      posts.append(section);
     }
-    card.append(actions);
-    const discussion = element("details", "");
-    discussion.append(element("summary", "Yorumlar (" + post.comments.length + ")"));
-    for (const comment of post.comments) discussion.append(element("p", comment));
-    const form = element("form", "");
-    const label = element("label", "Yorum yaz");
-    const input = element("input", "");
-    input.required = true;
-    input.maxLength = 400;
-    label.append(input);
-    form.append(label, element("button", "Yorum ekle"));
-    form.onsubmit = event => {
-      event.preventDefault();
-      const value = input.value.trim();
-      if (!value) return;
-      post.comments.push(value);
-      discussion.insertBefore(element("p", value), form);
-      discussion.querySelector("summary").textContent = "Yorumlar (" + post.comments.length + ")";
-      form.reset();
-      persist("Yorum eklendi.");
-    };
-    discussion.append(form);
-    card.append(discussion);
-    posts.append(card);
+  } else {
+    for (const post of visible) posts.append(feedCard(post));
   }
   renderSharedPost();
+}
+
+function feedCard(post, showBook = true) {
+  const card = quoteCard(post, showBook);
+  const save = saveButton(post);
+  const actions = element("div", "");
+  actions.className = "actions";
+  const shareButton = element("button", "Paylaş");
+  shareButton.type = "button";
+  shareButton.onclick = () => share(post);
+  actions.append(save, shareButton);
+  if (!post.sharedOnly && !examples.some(example => example.id === post.id)) {
+    const editButton = element("button", "Düzenle");
+    editButton.type = "button";
+    editButton.onclick = () => startEdit(post);
+    actions.append(editButton);
+  }
+  card.append(actions);
+  const discussion = element("details", "");
+  discussion.append(element("summary", "Yorumlar (" + post.comments.length + ")"));
+  for (const comment of post.comments) discussion.append(element("p", comment));
+  const form = element("form", "");
+  const label = element("label", "Yorum yaz");
+  const input = element("input", "");
+  input.required = true;
+  input.maxLength = 400;
+  label.append(input);
+  form.append(label, element("button", "Yorum ekle"));
+  form.onsubmit = event => {
+    event.preventDefault();
+    const value = input.value.trim();
+    if (!value) return;
+    post.comments.push(value);
+    discussion.insertBefore(element("p", value), form);
+    discussion.querySelector("summary").textContent = "Yorumlar (" + post.comments.length + ")";
+    form.reset();
+    persist("Yorum eklendi.");
+  };
+  discussion.append(form);
+  card.append(discussion);
+  return card;
 }
 
 document.querySelectorAll("[data-view]").forEach(button => {
