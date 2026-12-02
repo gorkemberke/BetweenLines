@@ -33,12 +33,16 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <label id="search-label" hidden>Kitap veya yazar ara<input type="search" id="search"></label>
 <div id="posts"></div>
 </section>
-<form id="compose" hidden>
+<form id="compose" hidden aria-labelledby="compose-title">
+<h2 id="compose-title">Alıntı ekle</h2>
 <label>Kitap adı<input name="book" required maxlength="120"></label>
 <label>Yazar<input name="author" required maxlength="100"></label>
 <label>Alıntı<textarea name="quote" required maxlength="600"></textarea></label>
 <label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
-<button type="submit">Akışa ekle</button>
+<div class="actions">
+<button type="submit" id="compose-submit">Akışa ekle</button>
+<button type="button" id="cancel-edit" hidden>Vazgeç</button>
+</div>
 </form>
 </main>
 <dialog id="share-dialog" aria-labelledby="share-title">
@@ -57,12 +61,13 @@ const examples = [
   {id:"demo-2", book:"Jane Eyre", author:"Charlotte Brontë", quote:"I am no bird; and no net ensnares me.", note:"Jane’in kendi kararlarını savunduğu bu an, romanın en çok aklımda kalan yerlerinden biri.", comments:[]}
 ];
 const key = "betwen-lines-v1";
-let state = {posts:examples, saved:[]};
+let state = {posts:[...examples], saved:[]};
 try {
   const stored = JSON.parse(localStorage.getItem(key));
   if (Array.isArray(stored?.posts) && Array.isArray(stored?.saved)) state = stored;
 } catch {}
 let view = "feed";
+let editingPost = null;
 const posts = document.querySelector("#posts");
 const compose = document.querySelector("#compose");
 const status = document.querySelector("#status");
@@ -181,9 +186,33 @@ function saveButton(post, addToCollection = false) {
   return button;
 }
 
+function startEdit(post) {
+  editingPost = post;
+  status.textContent = "";
+  for (const name of Object.keys(fields)) compose.elements[name].value = post[name];
+  render();
+  compose.elements.book.focus();
+}
+
+function finishEdit() {
+  editingPost = null;
+  compose.reset();
+  render();
+  document.querySelector('[data-view][aria-pressed="true"]').focus();
+}
+
+document.querySelector("#cancel-edit").onclick = () => {
+  status.textContent = "";
+  finishEdit();
+};
+
 function render() {
-  document.querySelector("#browse").hidden = view === "new";
-  compose.hidden = view !== "new";
+  const showCompose = view === "new" || editingPost !== null;
+  document.querySelector("#browse").hidden = showCompose;
+  compose.hidden = !showCompose;
+  document.querySelector("#compose-title").textContent = editingPost ? "Alıntıyı düzenle" : "Alıntı ekle";
+  document.querySelector("#compose-submit").textContent = editingPost ? "Değişiklikleri kaydet" : "Akışa ekle";
+  document.querySelector("#cancel-edit").hidden = editingPost === null;
   document.querySelector("#search-label").hidden = view !== "discover";
   document.querySelectorAll("[data-view]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.view === view);
@@ -206,6 +235,12 @@ function render() {
     shareButton.type = "button";
     shareButton.onclick = () => share(post);
     actions.append(save, shareButton);
+    if (!post.sharedOnly && !examples.some(example => example.id === post.id)) {
+      const editButton = element("button", "Düzenle");
+      editButton.type = "button";
+      editButton.onclick = () => startEdit(post);
+      actions.append(editButton);
+    }
     card.append(actions);
     const discussion = element("details", "");
     discussion.append(element("summary", "Yorumlar (" + post.comments.length + ")"));
@@ -236,6 +271,10 @@ function render() {
 
 document.querySelectorAll("[data-view]").forEach(button => {
   button.onclick = () => {
+    if (editingPost) {
+      editingPost = null;
+      compose.reset();
+    }
     view = button.dataset.view;
     status.textContent = "";
     render();
@@ -247,16 +286,22 @@ search.oninput = render;
 compose.onsubmit = event => {
   event.preventDefault();
   const formData = new FormData(compose);
-  const post = {id:newPostId(), comments:[]};
+  const values = {};
   for (const name of Object.keys(fields)) {
-    post[name] = formData.get(name).trim();
-    if (!post[name]) {
+    values[name] = formData.get(name).trim();
+    if (!values[name]) {
       status.textContent = "Lütfen bütün alanları doldur.";
       compose.elements[name].focus();
       return;
     }
   }
-  state.posts.unshift(post);
+  if (editingPost) {
+    Object.assign(editingPost, values);
+    persist("Değişiklikler kaydedildi.");
+    finishEdit();
+    return;
+  }
+  state.posts.unshift({id:newPostId(), comments:[], ...values});
   persist("Alıntın akışa eklendi.");
   compose.reset();
   view = "feed";
