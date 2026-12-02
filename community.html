@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#203b31">
+<title>Topluluk · BetweenLines</title>
+<style>
+:root{font:17px/1.55 system-ui;color:#253931;background:#f5f2e9}
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
+header{background:#203b31;padding:1.25rem;color:white}header a{color:inherit;margin-right:1rem}
+main{max-width:44rem;margin:auto;padding:1rem}h1,h2,blockquote{font-family:Georgia,serif}h1,h2{margin:.25em 0}
+article,form{background:#fffdf7;border:1px solid #dfd9cb;border-radius:1rem;padding:1rem;margin:1rem 0}
+blockquote{border-left:3px solid #ac7940;margin:.7rem 0;padding-left:.9rem;white-space:pre-wrap}
+article p{white-space:pre-wrap;overflow-wrap:anywhere}article h2,blockquote{overflow-wrap:anywhere}
+label{display:block;margin:.65rem 0}input,textarea{display:block;width:100%;padding:.55rem;font:inherit;border:1px solid #938f81;border-radius:.4rem}textarea{min-height:4rem;resize:vertical}
+button{font:inherit;border:1px solid #34574a;border-radius:2rem;padding:.45rem .85rem;background:white;color:#203b31;cursor:pointer}
+button[type=submit]{background:#203b31;color:white}button:disabled{opacity:.65;cursor:wait}a,small{color:#3e594c}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
+<script type="module" src="community.js"></script>
+</head>
+<body>
+<header><a href="betwen-lines.html">← BetweenLines</a><a href="account.html">Hesabım</a></header>
+<main>
+<h1>Topluluk</h1>
+<p>Okurların paylaştığı alıntılar ve okur notları.</p>
+<p id="community-status" role="status">Akış yükleniyor.</p>
+<p id="publish-access" hidden><span id="publish-message"></span> <a href="account.html" id="account-link">Hesabım</a></p>
+<details id="publish-panel" hidden>
+<summary>Alıntı yayımla</summary>
+<form id="publish-form">
+<p>Bu alıntı, notun ve kullanıcı adın herkese açık akışta görünecek.</p>
+<label>Kitap adı<input name="book" required maxlength="120"></label>
+<label>Yazar<input name="author" required maxlength="100"></label>
+<label>Sayfa numarası (isteğe bağlı)<input name="page" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9"></label>
+<label>Alıntı<textarea name="quote" required maxlength="600"></textarea></label>
+<label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
+<button type="submit">Herkese açık yayımla</button>
+</form>
+</details>
+<section id="community-posts" aria-label="Topluluk alıntıları"></section>
+<button type="button" id="more-posts" hidden>Daha fazla göster</button>
+</main>
+</body>
+</html>
