@@ -32,6 +32,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <button type="button" data-view="new" aria-pressed="false">＋ Alıntı ekle</button>
 </nav>
 <p id="status" role="status"></p>
+<button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
 <section id="browse">
 <label id="search-label" hidden>Kitap veya yazar ara<input type="search" id="search"></label>
 <div id="posts"></div>
@@ -169,6 +170,30 @@ function persist(message) {
   }
 }
 
+const undoDelete = document.querySelector("#undo-delete");
+
+function deletePost(post) {
+  const index = state.posts.indexOf(post);
+  if (index === -1) return;
+  state.lastDeleted = {post, index, wasSaved:state.saved.includes(post.id)};
+  state.posts.splice(index, 1);
+  state.saved = state.saved.filter(id => id !== post.id);
+  persist("Alıntı silindi.");
+  render();
+  undoDelete.focus();
+}
+
+undoDelete.onclick = () => {
+  if (!state.lastDeleted) return;
+  const {post, index, wasSaved} = state.lastDeleted;
+  state.posts.splice(index, 0, post);
+  if (wasSaved) state.saved.push(post.id);
+  delete state.lastDeleted;
+  persist("Alıntı geri alındı.");
+  render();
+  document.querySelector('[data-view][aria-pressed="true"]').focus();
+};
+
 function newPostId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
@@ -233,6 +258,7 @@ function groupByBook(visible) {
 
 function render() {
   const showCompose = view === "new" || editingPost !== null;
+  undoDelete.hidden = !state.lastDeleted || showCompose;
   document.querySelector("#browse").hidden = showCompose;
   compose.hidden = !showCompose;
   document.querySelector("#compose-title").textContent = editingPost ? "Alıntıyı düzenle" : "Alıntı ekle";
@@ -251,7 +277,14 @@ function render() {
     return true;
   });
   posts.replaceChildren();
-  if (!visible.length) posts.append(element("p", view === "saved" ? "Henüz kaydedilmiş alıntı yok." : "Aramana uygun kitap bulunamadı."));
+  if (!visible.length) {
+    const message = {
+      saved:"Henüz kaydedilmiş alıntı yok.",
+      discover:"Aramana uygun kitap bulunamadı.",
+      feed:"Henüz akışta alıntı yok."
+    };
+    if (message[view]) posts.append(element("p", message[view]));
+  }
   if (discovering) {
     for (const group of groupByBook(visible)) {
       const {book, author} = group[0];
@@ -281,7 +314,10 @@ function feedCard(post, showBook = true) {
     const editButton = element("button", "Düzenle");
     editButton.type = "button";
     editButton.onclick = () => startEdit(post);
-    actions.append(editButton);
+    const deleteButton = element("button", "Sil");
+    deleteButton.type = "button";
+    deleteButton.onclick = () => deletePost(post);
+    actions.append(editButton, deleteButton);
   }
   card.append(actions);
   const discussion = element("details", "");
