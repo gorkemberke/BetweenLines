@@ -18,6 +18,8 @@ const feedRoute = !profileView && !singlePost;
 const followingView = feedRoute && route.get("akis") === "takip";
 const savedView = feedRoute && route.get("akis") === "kayit";
 const notificationView = feedRoute && route.get("akis") === "bildirim";
+const blocksView = feedRoute && route.get("akis") === "engellenen";
+const blockButton = document.querySelector("#block-reader");
 const markRead = document.querySelector("#mark-read");
 const reportDialog = document.querySelector("#report-dialog");
 const reportForm = document.querySelector("#report-form");
@@ -409,9 +411,92 @@ markRead.onclick = async () => {
   }
 };
 
-async function loadFollow(id, profile) {
-  if (!profile || profile.public_id === readerId) return;
+async function loadBlocks() {
+  const id = userId;
+  const request = ++revision;
   try {
+    const {data, error} = await client.rpc("blocked_readers");
+    if (request !== revision) return;
+    if (error) throw error;
+    posts.replaceChildren();
+    for (const reader of data) {
+      const row = node("div", "");
+      row.className = "notification blocked-reader";
+      const name = node("a", "@" + reader.username);
+      name.href = "community.html?okur=" + encodeURIComponent(reader.reader_id);
+      const unblock = node("button", "Engeli kaldır");
+      unblock.type = "button";
+      unblock.onclick = async () => {
+        unblock.disabled = true;
+        try {
+          await changeBlock(id, reader.reader_id, true);
+          if (userId === id) await loadBlocks();
+        } catch {
+          if (userId === id) status.textContent = "Engel kaldırılamadı. Tekrar dene.";
+          unblock.disabled = false;
+        }
+      };
+      row.append(name, unblock);
+      posts.append(row);
+    }
+    status.textContent = data.length ? "" : "Henüz engellediğin okur yok.";
+  } catch {
+    if (request === revision) status.textContent = "Engellenen okurlar yüklenemedi.";
+  }
+}
+
+async function changeBlock(id, target, blocked) {
+  const table = client.from("reader_blocks");
+  const {error} = blocked
+    ? await table.delete().eq("blocker_id", id).eq("reader_id", target)
+    : await table.insert({blocker_id:id, reader_id:target});
+  if (error && (blocked || error.code !== "23505")) throw error;
+}
+
+function setBlock(blocked) {
+  blockButton.textContent = blocked ? "Engeli kaldır" : "Engelle";
+  blockButton.setAttribute("aria-pressed", String(blocked));
+}
+
+blockButton.onclick = async () => {
+  const id = userId;
+  if (!id || blockButton.hidden || blockButton.disabled) return;
+  const blocked = blockButton.getAttribute("aria-pressed") === "true";
+  if (!blocked && !window.confirm("Bu okurla olan karşılıklı takipler kaldırılacak. Okuru engellemek istiyor musun?")) return;
+  blockButton.disabled = true;
+  followButton.disabled = true;
+  followStatus.textContent = "";
+  try {
+    await changeBlock(id, readerId, blocked);
+    if (userId !== id) return;
+    setBlock(!blocked);
+    followButton.hidden = true;
+    if (blocked) await loadFollow(id);
+    if (userId !== id) return;
+    await loadPosts(true);
+    if (userId === id) followStatus.textContent = blocked ? "Engel kaldırıldı." : "Okur engellendi.";
+  } catch {
+    if (userId === id) followStatus.textContent = "Engel durumu değiştirilemedi. Tekrar dene.";
+  } finally {
+    blockButton.disabled = false;
+    followButton.disabled = false;
+  }
+};
+
+async function loadFollow(id, publicId) {
+  if (publicId === readerId) return;
+  try {
+    const [ownBlock, visibility] = await Promise.all([
+      client.from("reader_blocks").select("reader_id").eq("blocker_id", id).eq("reader_id", readerId).maybeSingle(),
+      client.rpc("reader_visible", {other_reader:readerId})
+    ]);
+    if (userId !== id) return;
+    if (ownBlock.error) throw ownBlock.error;
+    setBlock(Boolean(ownBlock.data));
+    blockButton.hidden = false;
+    followButton.hidden = true;
+    if (visibility.error) throw visibility.error;
+    if (!visibility.data) return;
     const {data, error} = await client.from("reader_follows").select("reader_id")
       .eq("follower_id", id).eq("reader_id", readerId).maybeSingle();
     if (userId !== id) return;
@@ -465,18 +550,24 @@ async function sessionChanged(session) {
   panel.hidden = true;
   access.hidden = true;
   followButton.hidden = true;
+  blockButton.hidden = true;
   followStatus.textContent = "";
   form.reset();
   markRead.hidden = !notificationView || !id;
+  if (blocksView && id) {
+    void loadBlocks();
+    return;
+  }
   if (notificationView && id) {
     void loadNotifications(true);
     return;
   }
   if (!id) {
-    if (!followingView && !savedView && !notificationView) void loadPosts(true);
+    if (!followingView && !savedView && !notificationView && !blocksView) void loadPosts(true);
     else status.textContent = "";
     access.hidden = false;
-    accessMessage.textContent = notificationView ? "Bildirimlerini görmek için giriş yap."
+    accessMessage.textContent = blocksView ? "Engellenen okurlarını görmek için giriş yap."
+      : notificationView ? "Bildirimlerini görmek için giriş yap."
       : profileView ? "Bu okuru takip etmek için giriş yap."
       : savedView ? "Hesabına kaydettiğin alıntıları görmek için giriş yap."
       : followingView ? "Takip ettiklerinin akışını görmek için giriş yap."
@@ -493,7 +584,7 @@ async function sessionChanged(session) {
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
       : "Alıntı yayımlamak için önce kullanıcı adını kaydet.";
-    if (profileView) void loadFollow(id, data);
+    if (profileView && data) void loadFollow(id, data.public_id);
   } catch {
     if (userId !== id) return;
     access.hidden = false;
@@ -539,8 +630,8 @@ more.onclick = () => notificationView ? loadNotifications() : loadPosts();
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
-    if (notificationView || singlePost) {
-      const title = notificationView ? "Bildirimler" : "Alıntı";
+    if (notificationView || singlePost || blocksView) {
+      const title = blocksView ? "Engellenenler" : notificationView ? "Bildirimler" : "Alıntı";
       document.querySelector("#timeline-title").textContent = title;
       document.querySelector("#timeline-subtitle").hidden = true;
       document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");

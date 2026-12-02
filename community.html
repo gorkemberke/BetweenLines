@@ -77,6 +77,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #report-dialog h2{margin:0}
 #report-dialog select{display:block;width:100%;font:inherit;padding:.5rem;background:white;color:var(--ink);border:1px solid #779285;border-radius:.4rem}
 #report-status:empty{display:none}
+.blocked-reader{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script type="module" src="community.js"></script>
@@ -93,7 +94,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 </nav>
 <main>
 <div class="timeline-head"><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p></div>
-<div class="profile-actions"><button type="button" id="mark-read" hidden>Tümünü okundu işaretle</button><button type="button" id="follow-reader" aria-pressed="false" hidden>Takip et</button><span id="follow-status" role="status"></span></div>
+<div class="profile-actions"><button type="button" id="mark-read" hidden>Tümünü okundu işaretle</button><button type="button" id="follow-reader" aria-pressed="false" hidden>Takip et</button><button type="button" id="block-reader" aria-pressed="false" hidden>Engelle</button><span id="follow-status" role="status"></span></div>
 <p id="community-status" role="status">Akış yükleniyor.</p>
 <p id="publish-access" hidden><span id="publish-message"></span> <a href="account.html" id="account-link">Hesabım</a></p>
 <details id="publish-panel" hidden>
