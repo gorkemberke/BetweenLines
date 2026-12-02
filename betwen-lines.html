@@ -15,9 +15,13 @@ article,form{background:#fffdf7;border:1px solid #dfd9cb;border-radius:1rem;padd
 h2{margin:0;font-size:1.5rem}blockquote{font-size:1.35rem;border-left:3px solid #ac7940;margin:1rem 0;padding-left:1rem}
 label{display:block;margin-bottom:.75rem}input,textarea{display:block;width:100%;font:inherit;padding:.6rem;border:1px solid #938f81;border-radius:.4rem;background:#fff}
 textarea{min-height:5rem;resize:vertical}small{color:#53645b}article form{padding:0;border:0;background:transparent}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.65rem}
+#shared-post article{border-color:#ac7940}dialog{width:min(30rem,calc(100% - 2rem));border:1px solid #dfd9cb;border-radius:1rem;padding:1.25rem;background:#fffdf7;color:#253931}dialog::backdrop{background:#203b3180}
+dialog form{padding:0;border:0;background:none;margin:0}
 </style>
 <header><h1>Betwen Lines</h1><p>Altını çizdiğin satırlar ve sende bıraktıkları.</p></header>
 <main>
+<section id="shared-post" aria-label="Paylaşılan alıntı" hidden></section>
 <nav aria-label="Görünümler">
 <button type="button" data-view="feed" aria-pressed="true">Akış</button>
 <button type="button" data-view="discover" aria-pressed="false">Keşfet</button>
@@ -37,6 +41,16 @@ textarea{min-height:5rem;resize:vertical}small{color:#53645b}article form{paddin
 <button type="submit">Akışa ekle</button>
 </form>
 </main>
+<dialog id="share-dialog" aria-labelledby="share-title">
+<h2 id="share-title">Alıntıyı paylaş</h2>
+<p>Bu bağlantıyı açan kişi alıntıyı ve notunu görebilir.</p>
+<label>Paylaşım bağlantısı<input id="share-url" type="url" readonly></label>
+<div class="actions">
+<button type="button" id="copy-link">Bağlantıyı kopyala</button>
+<form method="dialog"><button>Kapat</button></form>
+</div>
+<p id="copy-status" role="status"></p>
+</dialog>
 <script>
 const examples = [
   {id:"demo-1", book:"Gurur ve Önyargı", author:"Jane Austen", quote:"I could easily forgive his pride, if he had not mortified mine.", note:"Bu satır, birine kızdığımızda kendi gururumuzun da işin içinde olabileceğini hatırlatıyor.", comments:[]},
@@ -53,6 +67,62 @@ const posts = document.querySelector("#posts");
 const compose = document.querySelector("#compose");
 const status = document.querySelector("#status");
 const search = document.querySelector("#search");
+const fields = {book:120, author:100, quote:600, note:800};
+const shareDialog = document.querySelector("#share-dialog");
+const shareUrl = document.querySelector("#share-url");
+const copyStatus = document.querySelector("#copy-status");
+
+function share(post) {
+  const payload = Object.fromEntries(Object.keys(fields).map(name => [name, post[name]]));
+  const url = new URL(location.href);
+  url.hash = new URLSearchParams({alinti:JSON.stringify(payload)}).toString();
+  shareUrl.value = url.href;
+  copyStatus.textContent = "";
+  shareDialog.showModal();
+  shareUrl.select();
+}
+
+document.querySelector("#copy-link").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(shareUrl.value);
+    copyStatus.textContent = "Bağlantı kopyalandı.";
+  } catch {
+    shareUrl.focus();
+    shareUrl.select();
+    copyStatus.textContent = "Bağlantı seçildi. Kopyalamak için klavye kısayolunu kullanabilirsin.";
+  }
+};
+
+function quoteCard(post) {
+  const card = element("article", "");
+  card.append(element("h2", post.book), element("small", post.author),
+    element("blockquote", post.quote), element("p", post.note));
+  return card;
+}
+
+function renderSharedPost() {
+  const section = document.querySelector("#shared-post");
+  section.replaceChildren();
+  section.hidden = true;
+  const payload = new URLSearchParams(location.hash.slice(1)).get("alinti");
+  if (payload === null) return;
+  section.hidden = false;
+  try {
+    if (payload.length > 4000) throw new Error("Invalid share");
+    const post = JSON.parse(payload);
+    for (const [name, limit] of Object.entries(fields)) {
+      if (typeof post?.[name] !== "string" || !post[name].trim() || post[name].length > limit) {
+        throw new Error("Invalid share");
+      }
+    }
+    section.append(element("p", "Paylaşılan alıntı"), quoteCard(post));
+  } catch {
+    section.append(element("p", "Bu alıntı bağlantısı geçersiz veya eksik."));
+  }
+}
+
+window.addEventListener("hashchange", renderSharedPost);
+renderSharedPost();
 
 function element(tag, value) {
   const node = document.createElement(tag);
@@ -85,7 +155,7 @@ function render() {
   posts.replaceChildren();
   if (!visible.length) posts.append(element("p", view === "saved" ? "Henüz kaydedilmiş alıntı yok." : "Aramana uygun kitap bulunamadı."));
   for (const post of visible) {
-    const card = element("article", "");
+    const card = quoteCard(post);
     const saved = state.saved.includes(post.id);
     const save = element("button", saved ? "Kaydedildi" : "Kaydet");
     save.type = "button";
@@ -95,7 +165,13 @@ function render() {
       persist(saved ? "Alıntı kaydedilenlerden çıkarıldı." : "Alıntı kaydedildi.");
       render();
     };
-    card.append(element("h2", post.book), element("small", post.author), element("blockquote", post.quote), element("p", post.note), save);
+    const actions = element("div", "");
+    actions.className = "actions";
+    const shareButton = element("button", "Paylaş");
+    shareButton.type = "button";
+    shareButton.onclick = () => share(post);
+    actions.append(save, shareButton);
+    card.append(actions);
     const discussion = element("details", "");
     discussion.append(element("summary", "Yorumlar (" + post.comments.length + ")"));
     for (const comment of post.comments) discussion.append(element("p", comment));
@@ -134,10 +210,10 @@ document.querySelectorAll("[data-view]").forEach(button => {
 search.oninput = render;
 compose.onsubmit = event => {
   event.preventDefault();
-  const fields = new FormData(compose);
+  const formData = new FormData(compose);
   const post = {id:Date.now().toString(36) + Math.random().toString(36).slice(2), comments:[]};
-  for (const name of ["book", "author", "quote", "note"]) {
-    post[name] = fields.get(name).trim();
+  for (const name of Object.keys(fields)) {
+    post[name] = formData.get(name).trim();
     if (!post[name]) {
       status.textContent = "Lütfen bütün alanları doldur.";
       compose.elements[name].focus();
