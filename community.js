@@ -13,6 +13,7 @@ const route = new URLSearchParams(location.search);
 const readerId = route.get("okur");
 const profileView = readerId !== null;
 const followingView = !profileView && route.get("akis") === "takip";
+const savedView = !profileView && route.get("akis") === "kayit";
 const followButton = document.querySelector("#follow-reader");
 const followStatus = document.querySelector("#follow-status");
 const validReader = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -166,7 +167,45 @@ function repliesFor(postId) {
   return details;
 }
 
-function cardFor(post) {
+function bookmarkButton(post, initiallySaved) {
+  const button = node("button", "");
+  button.type = "button";
+  let saved = initiallySaved;
+
+  function update() {
+    button.textContent = saved ? "Kaydedildi" : "Kaydet";
+    button.setAttribute("aria-pressed", String(saved));
+  }
+  update();
+  button.onclick = async () => {
+    const id = userId;
+    if (!id || button.disabled) return;
+    button.disabled = true;
+    try {
+      const table = client.from("community_bookmarks");
+      const {error} = saved
+        ? await table.delete().eq("reader_id", id).eq("post_id", post.id)
+        : await table.insert({reader_id:id, post_id:post.id});
+      if (error && (saved || error.code !== "23505")) throw error;
+      if (userId !== id) return;
+      saved = !saved;
+      update();
+      if (savedView && !saved) {
+        button.closest("article").remove();
+        await loadPosts(true);
+      } else {
+        status.textContent = saved ? "Alıntı hesabına kaydedildi." : "Alıntı kaydedilenlerden çıkarıldı.";
+      }
+    } catch {
+      if (userId === id) status.textContent = "Kaydetme durumu değiştirilemedi. Tekrar dene.";
+    } finally {
+      button.disabled = false;
+    }
+  };
+  return button;
+}
+
+function cardFor(post, bookmarkState) {
   const card = node("article", "");
   const avatar = node("span", post.username.slice(0, 2).toUpperCase());
   avatar.className = "avatar";
@@ -178,9 +217,10 @@ function cardFor(post) {
   book.append(node("h2", post.book), node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
   content.append(byline, book, node("blockquote", post.quote), node("p", post.note));
   card.append(avatar, content);
+  const actions = node("p", "");
+  actions.className = "post-actions";
+  if (userId && bookmarkState) actions.append(bookmarkButton(post, bookmarkState.has(post.id)));
   if (userId && post.owner_id === userId) {
-    const actions = node("p", "");
-    actions.className = "post-actions";
     const remove = node("button", "Topluluktan kaldır");
     remove.type = "button";
     remove.onclick = async () => {
@@ -197,8 +237,8 @@ function cardFor(post) {
       }
     };
     actions.append(remove);
-    content.append(actions);
   }
+  if (actions.childElementCount) content.append(actions);
   content.append(repliesFor(post.id));
   return card;
 }
@@ -208,7 +248,9 @@ async function loadPosts(reset = false) {
   const start = reset ? 0 : position;
   more.disabled = true;
   try {
-    const source = followingView ? client.rpc("following_feed") : client.from("community_posts");
+    const source = savedView ? client.rpc("saved_community_feed")
+      : followingView ? client.rpc("following_feed")
+      : client.from("community_posts");
     let query = source.select(userId ? columns + ",owner_id" : columns);
     if (profileView) query = query.eq("reader_id", readerId);
     const {data, error} = await query
@@ -216,11 +258,25 @@ async function loadPosts(reset = false) {
       .range(start, start + pageSize - 1);
     if (request !== revision) return;
     if (error) throw error;
+    let bookmarkState = savedView ? new Set(data.map(post => post.id)) : null;
+    let bookmarkReadError = false;
+    if (userId && !savedView && data.length) {
+      try {
+        const {data:bookmarks, error} = await client.from("community_bookmarks").select("post_id")
+          .eq("reader_id", userId).in("post_id", data.map(post => post.id));
+        if (error) throw error;
+        bookmarkState = new Set(bookmarks.map(bookmark => bookmark.post_id));
+      } catch {
+        bookmarkReadError = true;
+      }
+    }
+    if (request !== revision) return;
     if (reset) posts.replaceChildren();
-    for (const post of data) posts.append(cardFor(post));
+    for (const post of data) posts.append(cardFor(post, bookmarkState));
     position = start + data.length;
     more.hidden = data.length < pageSize;
-    status.textContent = position ? "" : profileView
+    status.textContent = bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."
+      : position ? "" : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
       ? "Bu okur henüz alıntı yayımlamadı."
       : followingView ? "Takip ettiğin okurlardan henüz alıntı yok."
       : "Henüz toplulukta yayımlanmış alıntı yok.";
@@ -288,10 +344,11 @@ async function sessionChanged(session) {
   followStatus.textContent = "";
   form.reset();
   if (!id) {
-    if (!followingView) void loadPosts(true);
+    if (!followingView && !savedView) void loadPosts(true);
     else status.textContent = "";
     access.hidden = false;
     accessMessage.textContent = profileView ? "Bu okuru takip etmek için giriş yap."
+      : savedView ? "Hesabına kaydettiğin alıntıları görmek için giriş yap."
       : followingView ? "Takip ettiklerinin akışını görmek için giriş yap."
       : "Alıntı yayımlamak için giriş yap.";
     return;
@@ -301,8 +358,8 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = profileView || followingView || !username;
-    access.hidden = Boolean(username) || followingView;
+    panel.hidden = profileView || followingView || savedView || !username;
+    access.hidden = Boolean(username) || followingView || savedView;
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
       : "Alıntı yayımlamak için önce kullanıcı adını kaydet.";
@@ -352,12 +409,15 @@ more.onclick = () => loadPosts();
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
-    if (followingView) {
-      document.querySelector("#timeline-title").textContent = "Takip Ettiklerim";
-      document.querySelector("#timeline-subtitle").textContent = "Takip ettiğin okurların en yeni alıntıları";
+    if (followingView || savedView) {
+      const title = savedView ? "Kaydedilenler" : "Takip Ettiklerim";
+      document.querySelector("#timeline-title").textContent = title;
+      document.querySelector("#timeline-subtitle").textContent = savedView
+        ? "Hesabına kaydettiğin topluluk alıntıları"
+        : "Takip ettiğin okurların en yeni alıntıları";
       document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");
-      document.querySelector("#following-nav").setAttribute("aria-current", "page");
-      document.title = "Takip Ettiklerim · BetweenLines";
+      document.querySelector(savedView ? "#bookmarks-nav" : "#following-nav").setAttribute("aria-current", "page");
+      document.title = title + " · BetweenLines";
     }
     if (profileView) {
       document.querySelector("#timeline-title").textContent = "Okur profili";
