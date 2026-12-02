@@ -1,8 +1,12 @@
 <!doctype html>
 <html lang="tr">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Betwen Lines</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#203b31">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>BetweenLines</title>
 <style>
 :root{font:17px system-ui;color:#253931;background:#f5f2e9;line-height:1.55}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0}header{background:#203b31;color:#fff;padding:3rem max(1.2rem,calc((100vw - 45rem)/2))}
@@ -22,17 +26,36 @@ textarea{min-height:5rem;resize:vertical}small{color:#53645b}article>small+small
 #shared-post article{border-color:#ac7940}dialog{width:min(30rem,calc(100% - 2rem));border:1px solid #dfd9cb;border-radius:1rem;padding:1.25rem;background:#fffdf7;color:#253931}dialog::backdrop{background:#203b3180}
 #backup-dialog label{margin-top:1rem}
 dialog form{padding:0;border:0;background:none;margin:0}
+
+.app-nav [aria-hidden]{display:none}
+#offline-status{margin-bottom:.5rem;color:#53645b}
+@media(max-width:680px){
+  header{padding:calc(1.05rem + env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 1rem max(1rem,env(safe-area-inset-left))}
+  header h1{font-size:clamp(1.45rem,6vw,2rem)}
+  header p{font-size:.88rem;margin-top:.35rem}
+  main{padding:.85rem max(.9rem,env(safe-area-inset-right)) calc(5.5rem + env(safe-area-inset-bottom)) max(.9rem,env(safe-area-inset-left))}
+  .app-nav{position:fixed;z-index:2;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem;margin:0;padding:.35rem max(.3rem,env(safe-area-inset-right)) calc(.35rem + env(safe-area-inset-bottom)) max(.3rem,env(safe-area-inset-left));background:#fffdf7;border-top:1px solid #dfd9cb}
+  .app-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;padding:.2rem .1rem;border:0;border-radius:.75rem;background:transparent;font-size:clamp(.67rem,2.8vw,.79rem);line-height:1.25}
+  .app-nav button[aria-pressed=true]{background:#dee9e1;color:#203b31;font-weight:700}
+  .app-nav [aria-hidden]{display:block;font-size:1.35rem;line-height:1.1;margin-bottom:.1rem}
+  article,form{padding:1rem}
+}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.brand button{background:transparent;color:white;border-color:#c3d0c7;font-size:.8rem}
 </style>
-<header><h1>Betwen Lines</h1><p>Altını çizdiğin satırlar ve sende bıraktıkları.</p></header>
+<header>
+<div class="brand"><h1>BetweenLines</h1><button type="button" id="backup-open">Yedekleme</button></div>
+<p>Altını çizdiğin satırlar ve sende bıraktıkları.</p>
+</header>
 <main>
 <section id="shared-post" aria-label="Paylaşılan alıntı" hidden></section>
-<nav aria-label="Görünümler">
-<button type="button" data-view="feed" aria-pressed="true">Akış</button>
-<button type="button" data-view="discover" aria-pressed="false">Keşfet</button>
-<button type="button" data-view="saved" aria-pressed="false">Kaydedilenler</button>
-<button type="button" data-view="new" aria-pressed="false">＋ Alıntı ekle</button>
-<button type="button" id="backup-open">Yedekleme</button>
+<nav class="app-nav" aria-label="Görünümler">
+<button type="button" data-view="feed" aria-pressed="true"><span aria-hidden="true">☰</span>Akış</button>
+<button type="button" data-view="discover" aria-pressed="false"><span aria-hidden="true">⌕</span>Keşfet</button>
+<button type="button" data-view="saved" aria-pressed="false"><span aria-hidden="true">♡</span>Kaydedilenler</button>
+<button type="button" data-view="new" aria-pressed="false"><span aria-hidden="true">＋</span>Alıntı ekle</button>
 </nav>
+<p id="offline-status" role="status" hidden>Çevrimdışısın. Bu cihazdaki alıntılarına erişebilirsin.</p>
 <p id="status" role="status"></p>
 <button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
 <section id="browse">
@@ -96,7 +119,7 @@ const copyStatus = document.querySelector("#copy-status");
 function share(post) {
   const payload = Object.fromEntries(Object.keys(fields).map(name => [name, post[name]]));
   if (post.page) payload.page = post.page;
-  const url = new URL(location.href);
+  const url = new URL("betwen-lines.html", location.href);
   url.hash = new URLSearchParams({alinti:JSON.stringify(payload)}).toString();
   shareUrl.value = url.href;
   copyStatus.textContent = "";
@@ -520,5 +543,19 @@ compose.onsubmit = event => {
   render();
 };
 render();
+
+const offlineStatus = document.querySelector("#offline-status");
+function updateConnectionStatus() {
+  offlineStatus.hidden = navigator.onLine;
+}
+window.addEventListener("online", updateConnectionStatus);
+window.addEventListener("offline", updateConnectionStatus);
+updateConnectionStatus();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(error => {
+    console.warn("Çevrimdışı kullanım hazırlanamadı.", error);
+  });
+}
 </script>
 </html>
