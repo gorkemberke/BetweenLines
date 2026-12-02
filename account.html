@@ -26,16 +26,17 @@ small{color:#53645b}
 <h1>Hesabım</h1>
 <p id="account-status" role="status">Hesap bağlantısı kontrol ediliyor.</p>
 <section id="auth-panel" class="panel" hidden>
-<nav aria-label="Hesap işlemi">
-<button type="button" data-mode="login" aria-pressed="true">Giriş yap</button>
-<button type="button" data-mode="signup" aria-pressed="false">Kayıt ol</button>
-</nav>
+
 <form id="auth-form">
 <label>E-posta <input type="email" name="email" required autocomplete="email"></label>
 <label id="login-password">Şifre <input type="password" name="password" required autocomplete="current-password"></label>
 <button type="submit">Giriş yap</button>
 <button type="button" id="request-reset">Şifremi unuttum</button>
 </form>
+<div class="auth-options">
+<button type="button" data-mode="signup">Hesabın yok mu? Kayıt ol</button>
+<button type="button" data-mode="login" hidden>Girişe dön</button>
+</div>
 </section>
 <section id="recovery-panel" class="panel" hidden>
 <h2>Yeni şifre</h2>

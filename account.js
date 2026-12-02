@@ -10,6 +10,17 @@ const cancelRecovery = document.querySelector("#cancel-recovery");
 const passwordLabel = document.querySelector("#login-password");
 const passwordReset = document.querySelector("#request-reset");
 const recoveryKey = "betweenlines-recovery-user";
+const callback = new URLSearchParams(location.hash.slice(1));
+const confirmingSignup = callback.get("type") === "signup" && callback.has("access_token") && !callback.has("error");
+let leavingAccount = false;
+
+function goHome(notice) {
+  if (leavingAccount) return;
+  leavingAccount = true;
+  const url = new URL("betwen-lines.html", location.href);
+  if (notice) url.searchParams.set("hesap", notice);
+  location.replace(url.href);
+}
 const authForm = document.querySelector("#auth-form");
 const profileForm = document.querySelector("#profile-form");
 const authSubmit = authForm.querySelector("button[type=submit]");
@@ -33,7 +44,9 @@ function setRecoveryUser(id) {
 
 function chooseMode(nextMode) {
   mode = nextMode;
-  for (const choice of modes) choice.setAttribute("aria-pressed", choice.dataset.mode === mode);
+  for (const choice of modes) {
+    choice.hidden = mode === "login" ? choice.dataset.mode !== "signup" : choice.dataset.mode !== "login";
+  }
   const password = authForm.elements.password;
   password.value = "";
   passwordLabel.hidden = mode === "reset";
@@ -76,6 +89,7 @@ async function initialize() {
 
 function setupAccount(client) {
   async function renderSession(session) {
+    if (leavingAccount) return;
     const user = session?.user;
     const recovering = Boolean(user && recoveryUserId === user.id);
     recoveryPanel.hidden = !recovering;
@@ -87,6 +101,10 @@ function setupAccount(client) {
       return;
     }
     if (recoveryUserId) setRecoveryUser(null);
+    if (user && confirmingSignup) {
+      goHome("dogrulandi");
+      return;
+    }
     if (!user) {
       userId = null;
       authPanel.hidden = false;
@@ -119,7 +137,10 @@ function setupAccount(client) {
   status.textContent = "";
   client.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY" && session?.user) setRecoveryUser(session.user.id);
-    if (event === "SIGNED_OUT") setRecoveryUser(null);
+    if (event === "SIGNED_OUT") {
+      setRecoveryUser(null);
+      chooseMode("login");
+    }
     setTimeout(() => renderSession(session), 0);
   });
 
@@ -131,6 +152,7 @@ function setupAccount(client) {
 
   authForm.onsubmit = async event => {
     event.preventDefault();
+    if (authSubmit.disabled || leavingAccount) return;
     authSubmit.disabled = true;
     for (const button of modes) button.disabled = true;
     passwordReset.disabled = true;
@@ -154,10 +176,14 @@ function setupAccount(client) {
           }})
         : await client.auth.signInWithPassword({email, password});
       if (result.error) throw result.error;
-      if (!result.data.session) {
-        status.textContent = "Kayıt işlemini tamamlamak için e-postandaki doğrulama bağlantısını aç.";
-      }
       authForm.elements.password.value = "";
+      if (registering) {
+        goHome(result.data.session ? "dogrulandi" : "eposta");
+      } else if (result.data.session) {
+        goHome();
+      } else {
+        throw new Error("Missing session");
+      }
     } catch {
       status.textContent = requestingReset ? "Sıfırlama isteği şu anda işlenemedi. Tekrar dene."
         : registering

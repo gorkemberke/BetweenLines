@@ -45,6 +45,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 .brand-actions a,.brand button{background:transparent;color:white;border:1px solid #c3d0c7;font-size:.8rem;padding:.38rem .65rem;border-radius:2rem;text-decoration:none}
 @media(max-width:680px){.brand{flex-wrap:wrap}.brand-actions{justify-content:flex-start}}
 .brand-actions .community-link{background:#e8efe5;color:#203b31;border-color:#e8efe5;font-weight:700}
+#account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
 <header>
 <div class="brand"><h1>BetweenLines</h1><div class="brand-actions"><a class="community-link" href="community.html">Topluluk</a><a href="account.html">Hesabım</a><button type="button" id="backup-open">Yedekleme</button></div></div>
@@ -59,6 +60,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <button type="button" data-view="new" aria-pressed="false"><span aria-hidden="true">＋</span>Alıntı ekle</button>
 </nav>
 <p id="offline-status" role="status" hidden>Çevrimdışısın. Bu cihazdaki alıntılarına erişebilirsin.</p>
+<p id="account-notice" role="status" hidden></p>
 <p id="status" role="status"></p>
 <button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
 <section id="browse">
@@ -546,6 +548,22 @@ compose.onsubmit = event => {
   render();
 };
 render();
+
+const arrivalUrl = new URL(location.href);
+const accountNotice = document.querySelector("#account-notice");
+switch (arrivalUrl.searchParams.get("hesap")) {
+  case "eposta":
+    accountNotice.textContent = "Kayıt isteğin alındı. Hesabını etkinleştirmek için e-postandaki doğrulama bağlantısını aç.";
+    break;
+  case "dogrulandi":
+    accountNotice.textContent = "Hesabın hazır. Kullanıcı adını Hesabım bölümünden seçebilirsin.";
+    break;
+}
+if (accountNotice.textContent) {
+  accountNotice.hidden = false;
+  arrivalUrl.searchParams.delete("hesap");
+  history.replaceState(history.state, "", arrivalUrl);
+}
 
 const offlineStatus = document.querySelector("#offline-status");
 function updateConnectionStatus() {
