@@ -9,8 +9,12 @@ const form = document.querySelector("#publish-form");
 const submit = form.querySelector("button");
 const more = document.querySelector("#more-posts");
 const columns = "id,username,book,author,page,quote,note,created_at,reader_id";
-const readerId = new URLSearchParams(location.search).get("okur");
+const route = new URLSearchParams(location.search);
+const readerId = route.get("okur");
 const profileView = readerId !== null;
+const followingView = !profileView && route.get("akis") === "takip";
+const followButton = document.querySelector("#follow-reader");
+const followStatus = document.querySelector("#follow-status");
 const validReader = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const pageSize = 20;
 let client;
@@ -204,7 +208,8 @@ async function loadPosts(reset = false) {
   const start = reset ? 0 : position;
   more.disabled = true;
   try {
-    let query = client.from("community_posts").select(userId ? columns + ",owner_id" : columns);
+    const source = followingView ? client.rpc("following_feed") : client.from("community_posts");
+    let query = source.select(userId ? columns + ",owner_id" : columns);
     if (profileView) query = query.eq("reader_id", readerId);
     const {data, error} = await query
       .order("created_at", {ascending:false}).order("id", {ascending:false})
@@ -217,6 +222,7 @@ async function loadPosts(reset = false) {
     more.hidden = data.length < pageSize;
     status.textContent = position ? "" : profileView
       ? "Bu okur henüz alıntı yayımlamadı."
+      : followingView ? "Takip ettiğin okurlardan henüz alıntı yok."
       : "Henüz toplulukta yayımlanmış alıntı yok.";
   } catch {
     if (request === revision) status.textContent = "Topluluk akışı yüklenemedi. Sayfayı yenileyip tekrar dene.";
@@ -225,31 +231,85 @@ async function loadPosts(reset = false) {
   }
 }
 
+async function loadFollow(id, profile) {
+  if (!profile || profile.public_id === readerId) return;
+  try {
+    const {data, error} = await client.from("reader_follows").select("reader_id")
+      .eq("follower_id", id).eq("reader_id", readerId).maybeSingle();
+    if (userId !== id) return;
+    if (error) throw error;
+    setFollow(Boolean(data));
+    followButton.hidden = false;
+  } catch {
+    if (userId === id) followStatus.textContent = "Takip durumu yüklenemedi.";
+  }
+}
+
+function setFollow(active) {
+  followButton.textContent = active ? "Takibi bırak" : "Takip et";
+  followButton.setAttribute("aria-pressed", String(active));
+}
+
+followButton.onclick = async () => {
+  const id = userId;
+  if (!id || followButton.disabled || followButton.hidden) return;
+  followButton.disabled = true;
+  followStatus.textContent = "";
+  const following = followButton.getAttribute("aria-pressed") === "true";
+  try {
+    const table = client.from("reader_follows");
+    const {error} = following
+      ? await table.delete().eq("follower_id", id).eq("reader_id", readerId)
+      : await table.insert({follower_id:id, reader_id:readerId});
+    if (error && (following || error.code !== "23505")) throw error;
+    if (userId === id) {
+      setFollow(!following);
+      followStatus.textContent = following ? "Takipten çıkarıldı." : "Takip ettiklerine eklendi.";
+    }
+  } catch {
+    if (userId === id) followStatus.textContent = "Takip durumu değiştirilemedi. Tekrar dene.";
+  } finally {
+    followButton.disabled = false;
+  }
+};
+
 async function sessionChanged(session) {
   const id = session?.user?.id ?? null;
   if (id === userId) return;
   userId = id;
   username = null;
+  revision++;
+  posts.replaceChildren();
+  position = 0;
+  more.hidden = true;
   panel.hidden = true;
   access.hidden = true;
+  followButton.hidden = true;
+  followStatus.textContent = "";
   form.reset();
   if (!id) {
-    void loadPosts(true);
-    access.hidden = profileView;
-    accessMessage.textContent = "Alıntı yayımlamak için giriş yap.";
+    if (!followingView) void loadPosts(true);
+    else status.textContent = "";
+    access.hidden = false;
+    accessMessage.textContent = profileView ? "Bu okuru takip etmek için giriş yap."
+      : followingView ? "Takip ettiklerinin akışını görmek için giriş yap."
+      : "Alıntı yayımlamak için giriş yap.";
     return;
   }
   try {
-    const {data, error} = await client.from("profiles").select("username").eq("id", id).maybeSingle();
+    const {data, error} = await client.from("profiles").select("username,public_id").eq("id", id).maybeSingle();
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = profileView || !username;
-    access.hidden = profileView || Boolean(username);
-    accessMessage.textContent = "Alıntı yayımlamak için önce kullanıcı adını kaydet.";
+    panel.hidden = profileView || followingView || !username;
+    access.hidden = Boolean(username) || followingView;
+    accessMessage.textContent = profileView
+      ? "Okurları takip etmek için önce kullanıcı adını kaydet."
+      : "Alıntı yayımlamak için önce kullanıcı adını kaydet.";
+    if (profileView) void loadFollow(id, data);
   } catch {
     if (userId !== id) return;
-    access.hidden = profileView;
+    access.hidden = false;
     accessMessage.textContent = "Profil yüklenemedi. Hesap ayarlarını kontrol et.";
   } finally {
     if (userId === id) void loadPosts(true);
@@ -292,6 +352,13 @@ more.onclick = () => loadPosts();
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
+    if (followingView) {
+      document.querySelector("#timeline-title").textContent = "Takip Ettiklerim";
+      document.querySelector("#timeline-subtitle").textContent = "Takip ettiğin okurların en yeni alıntıları";
+      document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");
+      document.querySelector("#following-nav").setAttribute("aria-current", "page");
+      document.title = "Takip Ettiklerim · BetweenLines";
+    }
     if (profileView) {
       document.querySelector("#timeline-title").textContent = "Okur profili";
       document.querySelector("#timeline-subtitle").textContent = "Yayımlanan alıntılar";
