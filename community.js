@@ -8,7 +8,10 @@ const panel = document.querySelector("#publish-panel");
 const form = document.querySelector("#publish-form");
 const submit = form.querySelector("button");
 const more = document.querySelector("#more-posts");
-const columns = "id,username,book,author,page,quote,note,created_at";
+const columns = "id,username,book,author,page,quote,note,created_at,reader_id";
+const readerId = new URLSearchParams(location.search).get("okur");
+const profileView = readerId !== null;
+const validReader = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const pageSize = 20;
 let client;
 let userId;
@@ -27,7 +30,9 @@ const postDate = new Intl.DateTimeFormat("tr", {dateStyle:"medium", timeStyle:"s
 function bylineFor(post) {
   const byline = node("div", "");
   byline.className = "byline";
-  byline.append(node("strong", "@" + post.username));
+  const name = node(post.reader_id ? "a" : "strong", "@" + post.username);
+  if (post.reader_id) name.href = "community.html?okur=" + encodeURIComponent(post.reader_id);
+  byline.append(name);
   const date = new Date(post.created_at);
   if (Number.isFinite(date.getTime())) {
     const time = node("time", postDate.format(date));
@@ -96,7 +101,7 @@ function repliesFor(postId) {
     const start = reset ? 0 : position;
     message.textContent = "Yanıtlar yükleniyor.";
     try {
-      const columns = "id,username,body,created_at" + (userId ? ",owner_id" : "");
+      const columns = "id,username,body,created_at,reader_id" + (userId ? ",owner_id" : "");
       const {data, error} = await client.from("community_replies").select(columns).eq("post_id", postId)
         .order("created_at", {ascending:false}).order("id", {ascending:false})
         .range(start, start + pageSize - 1);
@@ -199,8 +204,9 @@ async function loadPosts(reset = false) {
   const start = reset ? 0 : position;
   more.disabled = true;
   try {
-    const {data, error} = await client.from("community_posts")
-      .select(userId ? columns + ",owner_id" : columns)
+    let query = client.from("community_posts").select(userId ? columns + ",owner_id" : columns);
+    if (profileView) query = query.eq("reader_id", readerId);
+    const {data, error} = await query
       .order("created_at", {ascending:false}).order("id", {ascending:false})
       .range(start, start + pageSize - 1);
     if (request !== revision) return;
@@ -209,7 +215,9 @@ async function loadPosts(reset = false) {
     for (const post of data) posts.append(cardFor(post));
     position = start + data.length;
     more.hidden = data.length < pageSize;
-    status.textContent = position ? "" : "Henüz toplulukta yayımlanmış alıntı yok.";
+    status.textContent = position ? "" : profileView
+      ? "Bu okur henüz alıntı yayımlamadı."
+      : "Henüz toplulukta yayımlanmış alıntı yok.";
   } catch {
     if (request === revision) status.textContent = "Topluluk akışı yüklenemedi. Sayfayı yenileyip tekrar dene.";
   } finally {
@@ -227,7 +235,7 @@ async function sessionChanged(session) {
   form.reset();
   if (!id) {
     void loadPosts(true);
-    access.hidden = false;
+    access.hidden = profileView;
     accessMessage.textContent = "Alıntı yayımlamak için giriş yap.";
     return;
   }
@@ -236,12 +244,12 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = !username;
-    access.hidden = Boolean(username);
+    panel.hidden = profileView || !username;
+    access.hidden = profileView || Boolean(username);
     accessMessage.textContent = "Alıntı yayımlamak için önce kullanıcı adını kaydet.";
   } catch {
     if (userId !== id) return;
-    access.hidden = false;
+    access.hidden = profileView;
     accessMessage.textContent = "Profil yüklenemedi. Hesap ayarlarını kontrol et.";
   } finally {
     if (userId === id) void loadPosts(true);
@@ -281,9 +289,26 @@ form.onsubmit = async event => {
 };
 
 more.onclick = () => loadPosts();
-window.addEventListener("DOMContentLoaded", () => {
+window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
+    if (profileView) {
+      document.querySelector("#timeline-title").textContent = "Okur profili";
+      document.querySelector("#timeline-subtitle").textContent = "Yayımlanan alıntılar";
+      document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");
+      if (!validReader.test(readerId)) {
+        status.textContent = "Okur profili bulunamadı.";
+        return;
+      }
+      const {data, error} = await client.rpc("get_public_reader", {reader:readerId});
+      if (error) throw error;
+      if (!data) {
+        status.textContent = "Okur profili bulunamadı.";
+        return;
+      }
+      document.querySelector("#timeline-title").textContent = "@" + data;
+      document.title = "@" + data + " · BetweenLines";
+    }
     client.auth.onAuthStateChange((_event, session) => setTimeout(() => sessionChanged(session), 0));
   } catch {
     status.textContent = "Topluluk akışı şu anda kullanılamıyor.";

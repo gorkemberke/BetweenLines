@@ -34,7 +34,8 @@ button[type=submit]{background:var(--green);color:white}button:disabled{opacity:
 article{display:grid;grid-template-columns:2.35rem minmax(0,1fr);gap:.7rem;padding:.9rem 1.1rem;border-top:1px solid var(--line)}
 .avatar{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:50%;background:#dce8dc;color:var(--ink);font-weight:750}
 .byline{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .6rem;color:var(--muted);font-size:.87rem}
-.byline strong{color:var(--ink);overflow-wrap:anywhere}
+.byline strong,.byline a{color:var(--ink);overflow-wrap:anywhere}
+.byline a{font-weight:700;text-decoration:none}.byline a:hover,.byline a:focus-visible{text-decoration:underline}
 .book-info{margin-top:.45rem}
 .book-info h2{font:700 1.13rem Georgia,serif;margin:0;overflow-wrap:anywhere}
 small{color:var(--muted)}
@@ -71,7 +72,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <a href="account.html">Hesabım</a>
 </nav>
 <main>
-<div class="timeline-head"><h1>Topluluk</h1><p>En yeni alıntılar</p></div>
+<div class="timeline-head"><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p></div>
 <p id="community-status" role="status">Akış yükleniyor.</p>
 <p id="publish-access" hidden><span id="publish-message"></span> <a href="account.html" id="account-link">Hesabım</a></p>
 <details id="publish-panel" hidden>
