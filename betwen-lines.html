@@ -20,6 +20,7 @@ textarea{min-height:5rem;resize:vertical}small{color:#53645b}article>small+small
 .book-group article blockquote{margin-top:0}
 .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.65rem}
 #shared-post article{border-color:#ac7940}dialog{width:min(30rem,calc(100% - 2rem));border:1px solid #dfd9cb;border-radius:1rem;padding:1.25rem;background:#fffdf7;color:#253931}dialog::backdrop{background:#203b3180}
+#backup-dialog label{margin-top:1rem}
 dialog form{padding:0;border:0;background:none;margin:0}
 </style>
 <header><h1>Betwen Lines</h1><p>Altını çizdiğin satırlar ve sende bıraktıkları.</p></header>
@@ -30,6 +31,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <button type="button" data-view="discover" aria-pressed="false">Keşfet</button>
 <button type="button" data-view="saved" aria-pressed="false">Kaydedilenler</button>
 <button type="button" data-view="new" aria-pressed="false">＋ Alıntı ekle</button>
+<button type="button" id="backup-open">Yedekleme</button>
 </nav>
 <p id="status" role="status"></p>
 <button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
@@ -59,6 +61,14 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <form method="dialog"><button>Kapat</button></form>
 </div>
 <p id="copy-status" role="status"></p>
+</dialog>
+<dialog id="backup-dialog" aria-labelledby="backup-title">
+<h2 id="backup-title">Yedekleme</h2>
+<p>Alıntılarını, yorumlarını ve kaydedilenleri bir JSON dosyasına indir veya daha önce indirdiğin dosyayı içe aktar. İçe aktarmada mevcut alıntıların metni korunur.</p>
+<button type="button" id="backup-download">Yedeği indir</button>
+<label>Yedek dosyasını içe aktar<input type="file" id="backup-file" accept=".json,application/json"></label>
+<p id="backup-status" role="status"></p>
+<form method="dialog"><button>Kapat</button></form>
 </dialog>
 <script>
 const examples = [
@@ -200,6 +210,117 @@ undoDelete.onclick = () => {
   persist("Alıntı geri alındı.");
   render();
   document.querySelector('[data-view][aria-pressed="true"]').focus();
+};
+
+const backupDialog = document.querySelector("#backup-dialog");
+const backupStatus = document.querySelector("#backup-status");
+const backupInput = document.querySelector("#backup-file");
+const backupLimit = 10 * 1024 * 1024;
+
+document.querySelector("#backup-open").onclick = () => {
+  backupStatus.textContent = "";
+  backupDialog.showModal();
+};
+
+document.querySelector("#backup-download").onclick = () => {
+  const data = {format:"betweenlines", version:1, posts:state.posts, saved:state.saved};
+  const file = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  if (file.size > backupLimit) {
+    backupStatus.textContent = "Yedek dosyası 10 MB sınırını aşıyor.";
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "betweenlines-yedek.json";
+  backupDialog.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+function readBackup(text) {
+  const backup = JSON.parse(text);
+  if (backup?.format !== "betweenlines" || backup.version !== 1 ||
+      !Array.isArray(backup.posts) || !Array.isArray(backup.saved)) {
+    throw new Error("Invalid backup");
+  }
+  const ids = new Set();
+  const imported = backup.posts.map(post => {
+    if (typeof post?.id !== "string" || !/^[a-z0-9-]{1,80}$/.test(post.id) || ids.has(post.id) ||
+        !Array.isArray(post.comments) ||
+        !post.comments.every(comment => typeof comment === "string" && comment.trim() && comment.length <= 400)) {
+      throw new Error("Invalid post");
+    }
+    ids.add(post.id);
+    const clean = {id:post.id, comments:post.comments, sharedOnly:post.sharedOnly === true};
+    for (const [name, limit] of Object.entries(fields)) {
+      if (typeof post[name] !== "string" || !post[name].trim() || post[name].length > limit) {
+        throw new Error("Invalid post");
+      }
+      clean[name] = post[name];
+    }
+    if (post.page !== undefined && post.page !== "" &&
+        (typeof post.page !== "string" || !pageNumberPattern.test(post.page))) {
+      throw new Error("Invalid page");
+    }
+    if (post.page) clean.page = post.page;
+    return clean;
+  });
+  if (!backup.saved.every(id => ids.has(id))) throw new Error("Invalid saved list");
+  return {posts:imported, saved:backup.saved};
+}
+
+function mergeBackup(backup) {
+  const local = new Map(state.posts.map(post => [post.id, post]));
+  const deletedId = state.lastDeleted?.post.id;
+  let count = 0;
+  for (const incoming of backup.posts) {
+    if (incoming.id === deletedId) continue;
+    const existing = local.get(incoming.id);
+    if (!existing) {
+      local.set(incoming.id, incoming);
+      count++;
+      continue;
+    }
+    const comments = new Set(existing.comments);
+    local.set(existing.id, {
+      ...existing,
+      comments:[...existing.comments, ...incoming.comments.filter(comment => !comments.has(comment))]
+    });
+  }
+  return {
+    count,
+    next:{...state, posts:[...local.values()], saved:[...new Set([
+      ...state.saved, ...backup.saved.filter(id => local.has(id))
+    ])]}
+  };
+}
+
+backupInput.onchange = async () => {
+  const file = backupInput.files[0];
+  if (!file) return;
+  backupInput.disabled = true;
+  try {
+    if (file.size > backupLimit) throw new Error("Backup too large");
+    const {count, next} = mergeBackup(readBackup(await file.text()));
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      backupStatus.textContent = "Tarayıcıda yeterli alan yok veya depolama kullanılamıyor. Kayıtların olduğu gibi kaldı.";
+      return;
+    }
+    const editedId = editingPost?.id;
+    state = next;
+    if (editedId) editingPost = state.posts.find(post => post.id === editedId);
+    render();
+    backupStatus.textContent = "Yedek içe aktarıldı. " + count + " yeni alıntı eklendi.";
+    status.textContent = backupStatus.textContent;
+  } catch {
+    backupStatus.textContent = "Bu dosya geçerli bir BetweenLines yedeği değil veya 10 MB sınırını aşıyor.";
+  } finally {
+    backupInput.value = "";
+    backupInput.disabled = false;
+  }
 };
 
 function newPostId() {
