@@ -6,25 +6,64 @@
 <meta name="theme-color" content="#203b31">
 <title>Topluluk · BetweenLines</title>
 <style>
-:root{font:17px/1.55 system-ui;color:#253931;background:#f5f2e9}
+:root{font:16px/1.5 system-ui;color:#26392f;background:#f2efe6;--paper:#fffdf7;--ink:#243d31;--muted:#55685a;--line:#deded0;--green:#295645}
 *{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
-header{background:#203b31;padding:1.25rem;color:white}header a{color:inherit;margin-right:1rem}
-main{max-width:44rem;margin:auto;padding:1rem}h1,h2,blockquote{font-family:Georgia,serif}h1,h2{margin:.25em 0}
-article,form{background:#fffdf7;border:1px solid #dfd9cb;border-radius:1rem;padding:1rem;margin:1rem 0}
-blockquote{border-left:3px solid #ac7940;margin:.7rem 0;padding-left:.9rem;white-space:pre-wrap}
-article p{white-space:pre-wrap;overflow-wrap:anywhere}article h2,blockquote{overflow-wrap:anywhere}
-label{display:block;margin:.65rem 0}input,textarea{display:block;width:100%;padding:.55rem;font:inherit;border:1px solid #938f81;border-radius:.4rem}textarea{min-height:4rem;resize:vertical}
-button{font:inherit;border:1px solid #34574a;border-radius:2rem;padding:.45rem .85rem;background:white;color:#203b31;cursor:pointer}
-button[type=submit]{background:#203b31;color:white}button:disabled{opacity:.65;cursor:wait}a,small{color:#3e594c}
+a{color:var(--green)}button,input,textarea{font:inherit}
+.site-head{background:var(--ink);color:white}
+.site-head a{display:block;max-width:66rem;margin:auto;padding:.82rem 1.15rem;color:inherit;text-decoration:none;font:700 1.45rem Georgia,serif}
+.layout{display:grid;grid-template-columns:11rem minmax(0,43rem);gap:1.25rem;max-width:59rem;margin:auto;padding:1.25rem}
+.timeline-nav{display:grid;align-content:start;gap:.2rem}
+.timeline-nav a{display:block;padding:.65rem .8rem;border-radius:.7rem;color:var(--ink);text-decoration:none}
+.timeline-nav a:hover,.timeline-nav a[aria-current]{background:#dce8dc;font-weight:650}
+main{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:.9rem;overflow:hidden}
+.timeline-head{padding:.8rem 1.1rem;border-bottom:1px solid var(--line);background:#f9f7ef}
+h1{font:700 1.55rem Georgia,serif;margin:0}
+.timeline-head p{margin:.12rem 0 0;color:var(--muted);font-size:.88rem}
+#community-status,#publish-access{margin:.75rem 1.1rem}
+#community-status:empty{display:none}
+#publish-access{font-size:.9rem;color:var(--muted)}
+#publish-access a{font-weight:650}
+#publish-panel{border-bottom:1px solid var(--line);padding:.65rem 1.1rem}
+#publish-panel summary{cursor:pointer;color:var(--green);font-weight:700}
+form p{font-size:.88rem;color:var(--muted)}
+label{display:block;margin:.55rem 0}
+input,textarea{display:block;width:100%;padding:.5rem;color:inherit;border:1px solid #938f81;border-radius:.45rem;background:#fff}
+textarea{min-height:4rem;resize:vertical}
+button{border:1px solid #779285;border-radius:2rem;padding:.4rem .8rem;background:white;color:var(--ink);cursor:pointer}
+button[type=submit]{background:var(--green);color:white}button:disabled{opacity:.65;cursor:wait}
+article{display:grid;grid-template-columns:2.35rem minmax(0,1fr);gap:.7rem;padding:.9rem 1.1rem;border-top:1px solid var(--line)}
+.avatar{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:50%;background:#dce8dc;color:var(--ink);font-weight:750}
+.byline{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .6rem;color:var(--muted);font-size:.87rem}
+.byline strong{color:var(--ink);overflow-wrap:anywhere}
+.book-info{margin-top:.45rem}
+.book-info h2{font:700 1.13rem Georgia,serif;margin:0;overflow-wrap:anywhere}
+small{color:var(--muted)}
+blockquote{border-left:3px solid #ac7940;margin:.45rem 0;padding-left:.65rem;font-family:Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
+article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-actions button{font-size:.82rem}
+#more-posts{margin:.85rem 1.1rem}
+@media(max-width:680px){
+  .layout{display:block;padding:0 0 calc(4rem + env(safe-area-inset-bottom))}
+  main{border:0;border-radius:0}
+  .timeline-nav{position:fixed;inset:auto 0 0;z-index:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:.15rem;text-align:center;padding:.3rem .35rem calc(.3rem + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+  .timeline-nav a{padding:.65rem .2rem;font-size:.82rem}
+  article,.timeline-head{padding:.8rem .85rem}
+  #community-status,#publish-access{margin:.7rem .85rem}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script type="module" src="community.js"></script>
 </head>
 <body>
-<header><a href="betwen-lines.html">← BetweenLines</a><a href="account.html">Hesabım</a></header>
+<header class="site-head"><a href="betwen-lines.html">BetweenLines</a></header>
+<div class="layout">
+<nav class="timeline-nav" aria-label="BetweenLines">
+<a href="community.html" aria-current="page">Topluluk</a>
+<a href="betwen-lines.html">Kişisel akış</a>
+<a href="account.html">Hesabım</a>
+</nav>
 <main>
-<h1>Topluluk</h1>
-<p>Okurların paylaştığı alıntılar ve okur notları.</p>
+<div class="timeline-head"><h1>Topluluk</h1><p>En yeni alıntılar</p></div>
 <p id="community-status" role="status">Akış yükleniyor.</p>
 <p id="publish-access" hidden><span id="publish-message"></span> <a href="account.html" id="account-link">Hesabım</a></p>
 <details id="publish-panel" hidden>
@@ -42,5 +81,6 @@ button[type=submit]{background:#203b31;color:white}button:disabled{opacity:.65;c
 <section id="community-posts" aria-label="Topluluk alıntıları"></section>
 <button type="button" id="more-posts" hidden>Daha fazla göster</button>
 </main>
+</div>
 </body>
 </html>

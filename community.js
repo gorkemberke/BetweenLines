@@ -22,13 +22,31 @@ function node(tag, text) {
   return element;
 }
 
+const postDate = new Intl.DateTimeFormat("tr", {dateStyle:"medium", timeStyle:"short"});
+
 function cardFor(post) {
   const card = node("article", "");
-  const page = post.page ? " · Sayfa " + post.page : "";
-  card.append(node("h2", post.book), node("small", post.author + page),
-    node("blockquote", post.quote), node("p", post.note), node("small", "@" + post.username));
+  const avatar = node("span", post.username.slice(0, 2).toUpperCase());
+  avatar.className = "avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  const content = node("div", "");
+  const byline = node("div", "");
+  byline.className = "byline";
+  byline.append(node("strong", "@" + post.username));
+  const date = new Date(post.created_at);
+  if (Number.isFinite(date.getTime())) {
+    const time = node("time", postDate.format(date));
+    time.dateTime = date.toISOString();
+    byline.append(time);
+  }
+  const book = node("div", "");
+  book.className = "book-info";
+  book.append(node("h2", post.book), node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
+  content.append(byline, book, node("blockquote", post.quote), node("p", post.note));
+  card.append(avatar, content);
   if (userId && post.owner_id === userId) {
     const actions = node("p", "");
+    actions.className = "post-actions";
     const remove = node("button", "Topluluktan kaldır");
     remove.type = "button";
     remove.onclick = async () => {
@@ -45,7 +63,7 @@ function cardFor(post) {
       }
     };
     actions.append(remove);
-    card.append(actions);
+    content.append(actions);
   }
   return card;
 }
