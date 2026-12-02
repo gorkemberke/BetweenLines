@@ -24,12 +24,7 @@ function node(tag, text) {
 
 const postDate = new Intl.DateTimeFormat("tr", {dateStyle:"medium", timeStyle:"short"});
 
-function cardFor(post) {
-  const card = node("article", "");
-  const avatar = node("span", post.username.slice(0, 2).toUpperCase());
-  avatar.className = "avatar";
-  avatar.setAttribute("aria-hidden", "true");
-  const content = node("div", "");
+function bylineFor(post) {
   const byline = node("div", "");
   byline.className = "byline";
   byline.append(node("strong", "@" + post.username));
@@ -39,6 +34,136 @@ function cardFor(post) {
     time.dateTime = date.toISOString();
     byline.append(time);
   }
+  return byline;
+}
+
+function repliesFor(postId) {
+  const details = node("details", "");
+  details.className = "replies";
+  const summary = node("summary", "Yanıtlar");
+  const message = node("p", "");
+  message.setAttribute("role", "status");
+  const list = node("div", "");
+  const older = node("button", "Daha eski yanıtlar");
+  older.type = "button";
+  older.hidden = true;
+  const replyForm = node("form", "");
+  const label = node("label", "Yanıtın");
+  const input = node("textarea", "");
+  input.required = true;
+  input.maxLength = 400;
+  label.append(input);
+  const send = node("button", "Yanıtla");
+  send.type = "submit";
+  replyForm.append(label, send);
+  const signIn = node("a", "Yanıtlamak için giriş yap");
+  signIn.href = "account.html";
+  details.append(summary, message, list, older, replyForm, signIn);
+  let loaded = false;
+  let loading = false;
+  let position = 0;
+  let requestId = 0;
+
+  function replyCard(reply) {
+    const item = node("div", "");
+    item.className = "reply";
+    item.append(bylineFor(reply), node("p", reply.body));
+    if (userId && reply.owner_id === userId) {
+      const remove = node("button", "Yanıtı kaldır");
+      remove.type = "button";
+      remove.onclick = async () => {
+        if (!window.confirm("Yanıtın ortak akıştan kaldırılsın mı?")) return;
+        remove.disabled = true;
+        try {
+          const {data, error} = await client.from("community_replies").delete().eq("id", reply.id).select("id");
+          if (error || !data?.length) throw error ?? new Error("Reply not removed");
+          await load(true, "Yanıtın kaldırıldı.");
+        } catch {
+          message.textContent = "Yanıt kaldırılamadı. Tekrar dene.";
+          remove.disabled = false;
+        }
+      };
+      item.append(remove);
+    }
+    return item;
+  }
+
+  async function load(reset, success) {
+    if (loading && !reset) return;
+    const request = ++requestId;
+    loading = true;
+    older.disabled = true;
+    const start = reset ? 0 : position;
+    message.textContent = "Yanıtlar yükleniyor.";
+    try {
+      const columns = "id,username,body,created_at" + (userId ? ",owner_id" : "");
+      const {data, error} = await client.from("community_replies").select(columns).eq("post_id", postId)
+        .order("created_at", {ascending:false}).order("id", {ascending:false})
+        .range(start, start + pageSize - 1);
+      if (request !== requestId) return;
+      if (error) throw error;
+      if (reset) list.replaceChildren();
+      for (const reply of data) list.append(replyCard(reply));
+      position = start + data.length;
+      older.hidden = data.length < pageSize;
+      loaded = true;
+      message.textContent = success ?? (position ? "" : "Henüz yanıt yok.");
+    } catch {
+      if (request === requestId) {
+        message.textContent = success
+          ? success + " Yanıt listesi yüklenemedi."
+          : "Yanıtlar yüklenemedi. Tekrar açmayı dene.";
+      }
+    } finally {
+      if (request === requestId) {
+        loading = false;
+        older.disabled = false;
+      }
+    }
+  }
+
+  older.onclick = () => load(false);
+  details.ontoggle = () => {
+    if (!details.open) return;
+    replyForm.hidden = !username;
+    signIn.hidden = Boolean(username);
+    signIn.textContent = userId ? "Yanıtlamak için kullanıcı adı seç" : "Yanıtlamak için giriş yap";
+    if (!loaded && !loading) void load(true);
+  };
+
+  replyForm.onsubmit = async event => {
+    event.preventDefault();
+    if (!userId || !username || send.disabled) return;
+    const body = input.value.trim();
+    if (!body) {
+      message.textContent = "Bir yanıt yaz.";
+      input.focus();
+      return;
+    }
+    send.disabled = true;
+    try {
+      const {error} = await client.from("community_replies").insert({
+        post_id:postId, owner_id:userId, username, body
+      });
+      if (error) throw error;
+      replyForm.reset();
+      await load(true, "Yanıtın yayımlandı.");
+    } catch {
+      message.textContent = "Yanıt yayımlanamadı. Tekrar dene.";
+    } finally {
+      send.disabled = false;
+    }
+  };
+  return details;
+}
+
+function cardFor(post) {
+  const card = node("article", "");
+  const avatar = node("span", post.username.slice(0, 2).toUpperCase());
+  avatar.className = "avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  const content = node("div", "");
+  const byline = bylineFor(post);
   const book = node("div", "");
   book.className = "book-info";
   book.append(node("h2", post.book), node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
@@ -50,7 +175,7 @@ function cardFor(post) {
     const remove = node("button", "Topluluktan kaldır");
     remove.type = "button";
     remove.onclick = async () => {
-      if (!window.confirm("Bu alıntı herkese açık akıştan kaldırılsın mı?")) return;
+      if (!window.confirm("Bu alıntı ve altındaki yanıtlar ortak akıştan kaldırılsın mı?")) return;
       remove.disabled = true;
       try {
         const {data, error} = await client.from("community_posts").delete().eq("id", post.id).select("id");
@@ -65,6 +190,7 @@ function cardFor(post) {
     actions.append(remove);
     content.append(actions);
   }
+  content.append(repliesFor(post.id));
   return card;
 }
 
@@ -99,8 +225,8 @@ async function sessionChanged(session) {
   panel.hidden = true;
   access.hidden = true;
   form.reset();
-  void loadPosts(true);
   if (!id) {
+    void loadPosts(true);
     access.hidden = false;
     accessMessage.textContent = "Alıntı yayımlamak için giriş yap.";
     return;
@@ -117,6 +243,8 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     access.hidden = false;
     accessMessage.textContent = "Profil yüklenemedi. Hesap ayarlarını kontrol et.";
+  } finally {
+    if (userId === id) void loadPosts(true);
   }
 }
 

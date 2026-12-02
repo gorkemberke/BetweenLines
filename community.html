@@ -50,6 +50,14 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
   article,.timeline-head{padding:.8rem .85rem}
   #community-status,#publish-access{margin:.7rem .85rem}
 }
+.replies{margin-top:.65rem;font-size:.91rem}
+.replies summary{cursor:pointer;color:var(--green);font-weight:700}
+.replies[open] summary{margin-bottom:.55rem}
+.reply{border-top:1px solid var(--line);padding:.5rem 0}
+.reply button,.replies>button{font-size:.81rem;margin:.4rem 0}
+.replies p:empty{display:none}
+.replies form{margin-top:.55rem}
+.replies textarea{min-height:3rem}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script type="module" src="community.js"></script>
