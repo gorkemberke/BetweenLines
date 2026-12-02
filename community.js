@@ -12,8 +12,13 @@ const columns = "id,username,book,author,page,quote,note,created_at,reader_id";
 const route = new URLSearchParams(location.search);
 const readerId = route.get("okur");
 const profileView = readerId !== null;
-const followingView = !profileView && route.get("akis") === "takip";
-const savedView = !profileView && route.get("akis") === "kayit";
+const postId = route.get("gonderi");
+const singlePost = !profileView && postId !== null;
+const feedRoute = !profileView && !singlePost;
+const followingView = feedRoute && route.get("akis") === "takip";
+const savedView = feedRoute && route.get("akis") === "kayit";
+const notificationView = feedRoute && route.get("akis") === "bildirim";
+const markRead = document.querySelector("#mark-read");
 const followButton = document.querySelector("#follow-reader");
 const followStatus = document.querySelector("#follow-status");
 const validReader = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -239,7 +244,9 @@ function cardFor(post, bookmarkState) {
     actions.append(remove);
   }
   if (actions.childElementCount) content.append(actions);
-  content.append(repliesFor(post.id));
+  const replies = repliesFor(post.id);
+  if (singlePost) replies.open = true;
+  content.append(replies);
   return card;
 }
 
@@ -253,6 +260,7 @@ async function loadPosts(reset = false) {
       : client.from("community_posts");
     let query = source.select(userId ? columns + ",owner_id" : columns);
     if (profileView) query = query.eq("reader_id", readerId);
+    if (singlePost) query = query.eq("id", postId);
     const {data, error} = await query
       .order("created_at", {ascending:false}).order("id", {ascending:false})
       .range(start, start + pageSize - 1);
@@ -276,7 +284,7 @@ async function loadPosts(reset = false) {
     position = start + data.length;
     more.hidden = data.length < pageSize;
     status.textContent = bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."
-      : position ? "" : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
+      : position ? "" : singlePost ? "Bu alıntı bulunamadı." : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
       ? "Bu okur henüz alıntı yayımlamadı."
       : followingView ? "Takip ettiğin okurlardan henüz alıntı yok."
       : "Henüz toplulukta yayımlanmış alıntı yok.";
@@ -286,6 +294,67 @@ async function loadPosts(reset = false) {
     if (request === revision) more.disabled = false;
   }
 }
+
+async function loadNotifications(reset = false) {
+  const id = userId;
+  if (!id) return;
+  const request = ++revision;
+  const start = reset ? 0 : position;
+  more.disabled = true;
+  try {
+    const {data, error} = await client.from("reader_notifications")
+      .select("id,kind,actor_reader_id,actor_name,post_id,created_at,read_at")
+      .eq("recipient_id", id)
+      .order("created_at", {ascending:false}).order("id", {ascending:false})
+      .range(start, start + pageSize - 1);
+    if (request !== revision) return;
+    if (error) throw error;
+    if (reset) posts.replaceChildren();
+    for (const item of data) {
+      const row = node("div", "");
+      row.className = "notification";
+      const from = node("a", "@" + item.actor_name);
+      from.href = "community.html?okur=" + encodeURIComponent(item.actor_reader_id);
+      row.append(from);
+      if (item.kind === "reply") {
+        row.append(node("span", " alıntına yanıt verdi. "));
+        const link = node("a", "Alıntıyı aç");
+        link.href = "community.html?gonderi=" + encodeURIComponent(item.post_id);
+        row.append(link);
+      } else {
+        row.append(node("span", " seni takip etti."));
+      }
+      const time = node("small", postDate.format(new Date(item.created_at)));
+      if (!item.read_at) row.setAttribute("data-unread", "true");
+      row.append(time);
+      if (!item.read_at) row.append(node("small", "Okunmadı"));
+      posts.append(row);
+    }
+    position = start + data.length;
+    more.hidden = data.length < pageSize;
+    status.textContent = position ? "" : "Henüz bildirimin yok.";
+  } catch {
+    if (request === revision) status.textContent = "Bildirimler yüklenemedi. Tekrar dene.";
+  } finally {
+    if (request === revision) more.disabled = false;
+  }
+}
+
+markRead.onclick = async () => {
+  const id = userId;
+  if (!id || markRead.disabled) return;
+  markRead.disabled = true;
+  try {
+    const {error} = await client.from("reader_notifications").update({read_at:new Date().toISOString()})
+      .eq("recipient_id", id).is("read_at", null);
+    if (error) throw error;
+    if (userId === id) await loadNotifications(true);
+  } catch {
+    if (userId === id) status.textContent = "Bildirimler okundu olarak işaretlenemedi.";
+  } finally {
+    markRead.disabled = false;
+  }
+};
 
 async function loadFollow(id, profile) {
   if (!profile || profile.public_id === readerId) return;
@@ -343,11 +412,17 @@ async function sessionChanged(session) {
   followButton.hidden = true;
   followStatus.textContent = "";
   form.reset();
+  markRead.hidden = !notificationView || !id;
+  if (notificationView && id) {
+    void loadNotifications(true);
+    return;
+  }
   if (!id) {
-    if (!followingView && !savedView) void loadPosts(true);
+    if (!followingView && !savedView && !notificationView) void loadPosts(true);
     else status.textContent = "";
     access.hidden = false;
-    accessMessage.textContent = profileView ? "Bu okuru takip etmek için giriş yap."
+    accessMessage.textContent = notificationView ? "Bildirimlerini görmek için giriş yap."
+      : profileView ? "Bu okuru takip etmek için giriş yap."
       : savedView ? "Hesabına kaydettiğin alıntıları görmek için giriş yap."
       : followingView ? "Takip ettiklerinin akışını görmek için giriş yap."
       : "Alıntı yayımlamak için giriş yap.";
@@ -358,7 +433,7 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = profileView || followingView || savedView || !username;
+    panel.hidden = profileView || singlePost || followingView || savedView || !username;
     access.hidden = Boolean(username) || followingView || savedView;
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
@@ -405,10 +480,22 @@ form.onsubmit = async event => {
   }
 };
 
-more.onclick = () => loadPosts();
+more.onclick = () => notificationView ? loadNotifications() : loadPosts();
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
+    if (notificationView || singlePost) {
+      const title = notificationView ? "Bildirimler" : "Alıntı";
+      document.querySelector("#timeline-title").textContent = title;
+      document.querySelector("#timeline-subtitle").hidden = true;
+      document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");
+      if (notificationView) document.querySelector("#notifications-nav").setAttribute("aria-current", "page");
+      document.title = title + " · BetweenLines";
+      if (singlePost && !validReader.test(postId)) {
+        status.textContent = "Bu alıntı bulunamadı.";
+        return;
+      }
+    }
     if (followingView || savedView) {
       const title = savedView ? "Kaydedilenler" : "Takip Ettiklerim";
       document.querySelector("#timeline-title").textContent = title;
