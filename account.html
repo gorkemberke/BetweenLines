@@ -32,8 +32,18 @@ small{color:#53645b}
 </nav>
 <form id="auth-form">
 <label>E-posta <input type="email" name="email" required autocomplete="email"></label>
-<label>Şifre <input type="password" name="password" required autocomplete="current-password"></label>
+<label id="login-password">Şifre <input type="password" name="password" required autocomplete="current-password"></label>
 <button type="submit">Giriş yap</button>
+<button type="button" id="request-reset">Şifremi unuttum</button>
+</form>
+</section>
+<section id="recovery-panel" class="panel" hidden>
+<h2>Yeni şifre</h2>
+<form id="recovery-form">
+<label>Yeni şifre <input type="password" name="newPassword" required minlength="8" autocomplete="new-password"></label>
+<label>Yeni şifreyi tekrar gir <input type="password" name="confirmPassword" required minlength="8" autocomplete="new-password"></label>
+<button type="submit">Şifreyi güncelle</button>
+<button type="button" id="cancel-recovery">Vazgeç</button>
 </form>
 </section>
 <section id="profile-panel" class="panel" hidden>
