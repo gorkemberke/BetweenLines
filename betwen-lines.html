@@ -115,14 +115,36 @@ function renderSharedPost() {
         throw new Error("Invalid share");
       }
     }
-    section.append(element("p", "Paylaşılan alıntı"), quoteCard(post));
+    const matchingPost = state.posts.find(candidate =>
+      Object.keys(fields).every(name => candidate[name] === post[name])
+    );
+    const card = quoteCard(post);
+    const actions = element("div", "");
+    actions.className = "actions";
+    const save = saveButton(matchingPost ?? {
+      ...post,
+      id: newPostId(),
+      comments: [],
+      sharedOnly: true
+    }, !matchingPost);
+    const close = element("button", "Paylaşılan alıntıyı kapat");
+    close.type = "button";
+    close.onclick = () => {
+      const url = new URL(location.href);
+      url.hash = "";
+      history.replaceState(history.state, "", url);
+      renderSharedPost();
+      document.querySelector('[data-view][aria-pressed="true"]').focus();
+    };
+    actions.append(save, close);
+    card.append(actions);
+    section.append(element("p", "Paylaşılan alıntı"), card);
   } catch {
     section.append(element("p", "Bu alıntı bağlantısı geçersiz veya eksik."));
   }
 }
 
 window.addEventListener("hashchange", renderSharedPost);
-renderSharedPost();
 
 function element(tag, value) {
   const node = document.createElement(tag);
@@ -139,6 +161,26 @@ function persist(message) {
   }
 }
 
+function newPostId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function saveButton(post, addToCollection = false) {
+  const saved = state.saved.includes(post.id);
+  const button = element("button", saved ? "Kaydedildi" : "Kaydet");
+  button.type = "button";
+  button.setAttribute("aria-pressed", saved);
+  button.onclick = () => {
+    const inSharedCard = document.querySelector("#shared-post").contains(button);
+    if (addToCollection) state.posts.unshift(post);
+    state.saved = saved ? state.saved.filter(id => id !== post.id) : [...state.saved, post.id];
+    persist(saved ? "Alıntı kaydedilenlerden çıkarıldı." : "Alıntı kaydedildi.");
+    render();
+    if (inSharedCard) document.querySelector("#shared-post button").focus();
+  };
+  return button;
+}
+
 function render() {
   document.querySelector("#browse").hidden = view === "new";
   compose.hidden = view !== "new";
@@ -149,6 +191,7 @@ function render() {
   const query = search.value.trim().toLocaleLowerCase("tr");
   const visible = state.posts.filter(post => {
     if (view === "saved") return state.saved.includes(post.id);
+    if (post.sharedOnly) return false;
     if (view === "discover") return (post.book + " " + post.author).toLocaleLowerCase("tr").includes(query);
     return true;
   });
@@ -156,15 +199,7 @@ function render() {
   if (!visible.length) posts.append(element("p", view === "saved" ? "Henüz kaydedilmiş alıntı yok." : "Aramana uygun kitap bulunamadı."));
   for (const post of visible) {
     const card = quoteCard(post);
-    const saved = state.saved.includes(post.id);
-    const save = element("button", saved ? "Kaydedildi" : "Kaydet");
-    save.type = "button";
-    save.setAttribute("aria-pressed", saved);
-    save.onclick = () => {
-      state.saved = saved ? state.saved.filter(id => id !== post.id) : [...state.saved, post.id];
-      persist(saved ? "Alıntı kaydedilenlerden çıkarıldı." : "Alıntı kaydedildi.");
-      render();
-    };
+    const save = saveButton(post);
     const actions = element("div", "");
     actions.className = "actions";
     const shareButton = element("button", "Paylaş");
@@ -196,6 +231,7 @@ function render() {
     card.append(discussion);
     posts.append(card);
   }
+  renderSharedPost();
 }
 
 document.querySelectorAll("[data-view]").forEach(button => {
@@ -211,7 +247,7 @@ search.oninput = render;
 compose.onsubmit = event => {
   event.preventDefault();
   const formData = new FormData(compose);
-  const post = {id:Date.now().toString(36) + Math.random().toString(36).slice(2), comments:[]};
+  const post = {id:newPostId(), comments:[]};
   for (const name of Object.keys(fields)) {
     post[name] = formData.get(name).trim();
     if (!post[name]) {
