@@ -14,7 +14,7 @@ button[aria-pressed=true],button[type=submit]{background:#203b31;color:white}
 article,form{background:#fffdf7;border:1px solid #dfd9cb;border-radius:1rem;padding:1.25rem;margin:.8rem 0}
 h2{margin:0;font-size:1.5rem}blockquote{font-size:1.35rem;border-left:3px solid #ac7940;margin:1rem 0;padding-left:1rem}
 label{display:block;margin-bottom:.75rem}input,textarea{display:block;width:100%;font:inherit;padding:.6rem;border:1px solid #938f81;border-radius:.4rem;background:#fff}
-textarea{min-height:5rem;resize:vertical}small{color:#53645b}article form{padding:0;border:0;background:transparent}
+textarea{min-height:5rem;resize:vertical}small{color:#53645b}article>small+small::before{content:" · "}article form{padding:0;border:0;background:transparent}
 .book-group{margin:1.35rem 0 1.8rem}
 .book-group>small{display:block;margin:.2rem 0 .55rem}
 .book-group article blockquote{margin-top:0}
@@ -41,6 +41,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <h2 id="compose-title">Alıntı ekle</h2>
 <label>Kitap adı<input name="book" required maxlength="120"></label>
 <label>Yazar<input name="author" required maxlength="100"></label>
+<label>Sayfa numarası (isteğe bağlı)<input name="page" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9" aria-describedby="page-help"><small id="page-help">Örneğin 42</small></label>
 <label>Alıntı<textarea name="quote" required maxlength="600"></textarea></label>
 <label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
 <div class="actions">
@@ -77,12 +78,14 @@ const compose = document.querySelector("#compose");
 const status = document.querySelector("#status");
 const search = document.querySelector("#search");
 const fields = {book:120, author:100, quote:600, note:800};
+const pageNumberPattern = /^[1-9][0-9]{0,8}$/;
 const shareDialog = document.querySelector("#share-dialog");
 const shareUrl = document.querySelector("#share-url");
 const copyStatus = document.querySelector("#copy-status");
 
 function share(post) {
   const payload = Object.fromEntries(Object.keys(fields).map(name => [name, post[name]]));
+  if (post.page) payload.page = post.page;
   const url = new URL(location.href);
   url.hash = new URLSearchParams({alinti:JSON.stringify(payload)}).toString();
   shareUrl.value = url.href;
@@ -105,6 +108,7 @@ document.querySelector("#copy-link").onclick = async () => {
 function quoteCard(post, showBook = true) {
   const card = element("article", "");
   if (showBook) card.append(element("h2", post.book), element("small", post.author));
+  if (post.page) card.append(element("small", "Sayfa " + post.page));
   card.append(element("blockquote", post.quote), element("p", post.note));
   return card;
 }
@@ -124,7 +128,11 @@ function renderSharedPost() {
         throw new Error("Invalid share");
       }
     }
+    if (post.page !== undefined && (typeof post.page !== "string" || !pageNumberPattern.test(post.page))) {
+      throw new Error("Invalid share");
+    }
     const matchingPost = state.posts.find(candidate =>
+      (candidate.page || undefined) === post.page &&
       Object.keys(fields).every(name => candidate[name] === post[name])
     );
     const card = quoteCard(post);
@@ -218,6 +226,7 @@ function startEdit(post) {
   editingPost = post;
   status.textContent = "";
   for (const name of Object.keys(fields)) compose.elements[name].value = post[name];
+  compose.elements.page.value = post.page ?? "";
   render();
   compose.elements.book.focus();
 }
@@ -370,6 +379,12 @@ compose.onsubmit = event => {
       compose.elements[name].focus();
       return;
     }
+  }
+  values.page = formData.get("page").trim();
+  if (values.page && !pageNumberPattern.test(values.page)) {
+    status.textContent = "Geçerli bir sayfa numarası gir.";
+    compose.elements.page.focus();
+    return;
   }
   if (editingPost) {
     Object.assign(editingPost, values);
