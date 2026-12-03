@@ -93,12 +93,23 @@ with sync_playwright() as playwright:
         content_type="application/javascript", body="""
         window.supabase = {createClient() {
           const query = table => ({select(){return this;}, eq(){return this;}, order(){return this;},
+            or(filter){this.search = filter; sessionStorage.setItem("test-search", filter); return this;},
             maybeSingle:async()=>({data:{username:"beta-reader"}}),
-            range:async()=>({data:table === "community_posts" ? [{
-              id:"4c5788c9-a66e-4fcd-9b0c-f19124c2e34c", username:"beta-reader", book:"Örnek kitabı",
-              author:"Bir yazar", page:12, quote:"Örnek cümle", note:"Okur notu",
-              created_at:"2026-12-02T16:00:00Z"
-            }] : []}), in:async()=>({data:[]}), insert:async entry=>{
+            async range(start, end) {
+              const sample = {id:"4c5788c9-a66e-4fcd-9b0c-f19124c2e34c", username:"beta-reader",
+                book:"Örnek kitabı", author:"Bir yazar", page:12, quote:"Örnek cümle", note:"Okur notu",
+                created_at:"2026-12-02T16:00:00Z"};
+              if (table !== "community_posts") return {data:[]};
+              if (!this.search) return {data:[sample]};
+              if (this.search.includes("Örnek*kitabı")) return {data:[sample]};
+              if (this.search.includes("Bir*yazar")) {
+                return {data:Array.from({length:21}, (_, index)=>({
+                  ...sample, id:`4c5788c9-a66e-4fcd-9b0c-${String(index).padStart(12,"0")}`,
+                  book:"Arama sonucu " + (index + 1)
+                })).slice(start,end+1)};
+              }
+              return {data:[]};
+            }, in:async()=>({data:[]}), insert:async entry=>{
               sessionStorage.setItem("test-published", JSON.stringify(entry));
               return {error:null};
             }});
@@ -170,3 +181,28 @@ with sync_playwright() as playwright:
     expect(foil.get_by_role("heading", name="Örnek kitabı")).to_be_visible()
     expect(foil.get_by_role("button", name="Topluluk alıntısını paylaş: Örnek kitabı")).to_be_visible()
     print("PASS: foil by default, no sweep with reduced motion, reading and sharing unaffected")
+
+    discovery = community.new_page()
+    discovery.goto(base)
+    discovery.get_by_role("button", name="Keşfet").click()
+    discovery.get_by_role("link", name="Topluluk alıntılarında ara").click()
+    field = discovery.get_by_role("searchbox", name="Kitap veya yazar ara")
+    expect(field).to_be_visible()
+    discovery.get_by_role("link", name="Örnek kitabı", exact=True).click()
+    expect(discovery.get_by_role("heading", name="Arama sonuçları")).to_be_visible()
+    expect(field).to_have_value("Örnek kitabı")
+    expect(discovery.locator("#community-status")).to_have_text("1 alıntı bulundu.")
+    field.fill("Bir, yazar!")
+    discovery.get_by_role("button", name="Ara", exact=True).click()
+    expect(discovery.locator("#community-status")).to_have_text("20 alıntı gösteriliyor.")
+    assert discovery.evaluate('sessionStorage.getItem("test-search")') == "book.ilike.*Bir*yazar*,author.ilike.*Bir*yazar*"
+    discovery.get_by_role("button", name="Daha fazla göster").click()
+    expect(discovery.get_by_role("heading", name="Arama sonucu 21")).to_be_visible()
+    expect(discovery.locator("#community-status")).to_have_text("21 alıntı bulundu.")
+    field.fill("Bulunmayacak")
+    discovery.get_by_role("button", name="Ara", exact=True).click()
+    expect(discovery.locator("#community-status")).to_have_text("Bu kitap veya yazar için alıntı bulunamadı.")
+    discovery.get_by_role("link", name="Temizle").click()
+    expect(discovery.get_by_role("heading", name="Topluluk", exact=True)).to_be_visible()
+    expect(field).to_have_value("")
+    print("PASS: anonymous search by title/author, punctuation, persistent URL, pagination, no results, and reset")

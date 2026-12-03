@@ -82,6 +82,14 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #share-post-dialog form{margin-top:.75rem}
 #share-post-status:empty{display:none}
 .blocked-reader{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+#community-search{border-bottom:1px solid var(--line);padding:.65rem 1rem .78rem;background:#f9f7ef}
+#community-search label{font-size:.81rem;font-weight:700;margin:0 0 .32rem;color:var(--ink)}
+.community-search-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:.4rem}
+.community-search-row input{flex:1 1 9.6rem;width:auto;min-width:0;border-radius:.55rem;padding:.43rem .58rem;min-height:44px}
+.community-search-row button,.community-search-row a{display:inline-flex;align-items:center;box-sizing:border-box;justify-content:center;min-height:44px;padding:.36rem .72rem;border-radius:.55rem;font-size:.84rem;font-weight:700}
+.community-search-row a{text-decoration:none;background:var(--paper);border:1px solid var(--line)}
+.book-info .book-search{color:inherit;text-decoration:underline;text-decoration-color:#b1a58d;text-underline-offset:.18em}
+.book-info .book-search:hover{text-decoration-color:var(--clay)}
 </style>
 <link rel="stylesheet" href="reading.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
@@ -100,6 +108,14 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 </nav></div>
 <main class="community-feed">
 <div class="timeline-head"><span class="edition">Okur ağı</span><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p></div>
+<form id="community-search" action="community.html" method="get" role="search" aria-label="Topluluk araması" hidden>
+<label for="community-query">Kitap veya yazar ara</label>
+<div class="community-search-row">
+<input id="community-query" name="ara" type="search" maxlength="100" placeholder="Örn. Jane Austen" required autocomplete="off">
+<button type="submit">Ara</button>
+<a href="community.html" id="clear-community-search" hidden>Temizle</a>
+</div>
+</form>
 <div class="profile-actions"><button type="button" id="mark-read" hidden>Tümünü okundu işaretle</button><button type="button" id="follow-reader" aria-pressed="false" hidden>Takip et</button><button type="button" id="block-reader" aria-pressed="false" hidden>Engelle</button><span id="follow-status" role="status"></span></div>
 <p id="community-status" role="status">Akış yükleniyor.</p>
 <p id="publish-access" hidden><span id="publish-message"></span> <a href="account.html" id="account-link">Hesabım</a></p>

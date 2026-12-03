@@ -77,6 +77,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <label id="search-label" for="search" hidden>Alıntı ara</label>
 <input type="search" id="search" hidden maxlength="160" placeholder="Kitap, yazar, alıntı veya not" aria-describedby="search-help">
 <p id="search-help" hidden role="status"></p>
+<p id="community-discover" hidden><a href="community.html#community-search">Topluluk alıntılarında ara →</a></p>
 <div id="posts"></div>
 </section>
 <form id="compose" hidden aria-labelledby="compose-title">
@@ -566,6 +567,7 @@ function render() {
   const searchable = !showCompose && (view === "discover" || view === "saved");
   document.querySelector("#search-label").hidden = !searchable;
   search.hidden = !searchable;
+  document.querySelector("#community-discover").hidden = view !== "discover" || showCompose;
   document.querySelectorAll("[data-view]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.view === view);
   });

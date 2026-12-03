@@ -20,6 +20,24 @@ const savedView = feedRoute && route.get("akis") === "kayit";
 const notificationView = feedRoute && route.get("akis") === "bildirim";
 const blocksView = feedRoute && route.get("akis") === "engellenen";
 const transferRoute = feedRoute && !route.has("akis") && route.get("taslak") === "1";
+const searchScope = feedRoute && !route.has("akis") && !transferRoute;
+const searchForm = document.querySelector("#community-search");
+const searchInput = document.querySelector("#community-query");
+const searchText = searchScope ? (route.get("ara") ?? "").slice(0, 100).trim() : "";
+const searchWords = query => (query.normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
+  .filter(word => /[\p{L}\p{N}]/u.test(word));
+const searchPattern = searchWords(searchText).join("*");
+const searching = searchPattern.length > 0;
+searchForm.hidden = !searchScope;
+searchInput.value = searchText;
+document.querySelector("#clear-community-search").hidden = !searchText;
+searchInput.addEventListener("input", () => searchInput.setCustomValidity(""));
+searchForm.addEventListener("submit", event => {
+  if (searchWords(searchInput.value).length) return;
+  event.preventDefault();
+  searchInput.setCustomValidity("Bir kitap adı veya yazar gir.");
+  searchInput.reportValidity();
+});
 const transferKey = "betweenlines-community-transfer-v1";
 const transferFields = {book:120, author:100, page:9, quote:600, note:800};
 const transferNotice = document.querySelector("#transfer-notice");
@@ -368,7 +386,14 @@ function cardFor(post, bookmarkState) {
   const byline = bylineFor(post, !singlePost);
   const book = node("div", "");
   book.className = "book-info";
-  book.append(node("h2", post.book), node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
+  const bookTitle = node("h2", "");
+  const findBook = node("a", post.book);
+  findBook.className = "book-search";
+  const bookUrl = new URL("community.html", location.href);
+  bookUrl.searchParams.set("ara", post.book.slice(0, 100));
+  findBook.href = bookUrl.href;
+  bookTitle.append(findBook);
+  book.append(bookTitle, node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
   const foil = node("div", "");
   foil.className = "foil-paper";
   const shine = node("span", "");
@@ -418,6 +443,7 @@ async function loadPosts(reset = false) {
   const request = ++revision;
   const start = reset ? 0 : position;
   more.disabled = true;
+  if (searching) status.textContent = "Alıntılar aranıyor.";
   try {
     const source = savedView ? client.rpc("saved_community_feed")
       : followingView ? client.rpc("following_feed")
@@ -425,6 +451,9 @@ async function loadPosts(reset = false) {
     let query = source.select(userId ? columns + ",owner_id" : columns);
     if (profileView) query = query.eq("reader_id", readerId);
     if (singlePost) query = query.eq("id", postId);
+    // Only letters, marks and digits from the query enter this raw filter.
+    // The surrounding star wildcards are added by the app, not supplied by the reader.
+    if (searching) query = query.or(`book.ilike.*${searchPattern}*,author.ilike.*${searchPattern}*`);
     const {data, error} = await query
       .order("created_at", {ascending:false}).order("id", {ascending:false})
       .range(start, start + pageSize - 1);
@@ -448,7 +477,8 @@ async function loadPosts(reset = false) {
     position = start + data.length;
     more.hidden = data.length < pageSize;
     status.textContent = bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."
-      : position ? "" : singlePost ? "Bu alıntı bulunamadı." : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
+      : position ? (searching ? (more.hidden ? position + " alıntı bulundu." : position + " alıntı gösteriliyor.") : "")
+      : searching ? "Bu kitap veya yazar için alıntı bulunamadı." : singlePost ? "Bu alıntı bulunamadı." : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
       ? "Bu okur henüz alıntı yayımlamadı."
       : followingView ? "Takip ettiğin okurlardan henüz alıntı yok."
       : "Henüz toplulukta yayımlanmış alıntı yok.";
@@ -677,6 +707,7 @@ async function sessionChanged(session) {
   if (!id) {
     if (!followingView && !savedView && !notificationView && !blocksView) void loadPosts(true);
     else status.textContent = "";
+    if (searching) return;
     access.hidden = false;
     accessMessage.textContent = blocksView ? "Engellenen okurlarını görmek için giriş yap."
       : notificationView ? "Bildirimlerini görmek için giriş yap."
@@ -692,8 +723,8 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = profileView || singlePost || followingView || savedView || !username;
-    access.hidden = Boolean(username) || followingView || savedView;
+    panel.hidden = searching || profileView || singlePost || followingView || savedView || !username;
+    access.hidden = searching || Boolean(username) || followingView || savedView;
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
       : transferDraft ? "Önce kullanıcı adını kaydet, ardından kişisel akıştan taslağa dön."
@@ -750,6 +781,11 @@ more.onclick = () => notificationView ? loadNotifications() : loadPosts();
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
+    if (searching) {
+      document.querySelector("#timeline-title").textContent = "Arama sonuçları";
+      document.querySelector("#timeline-subtitle").textContent = "Toplulukta: " + searchText;
+      document.title = "Arama · BetweenLines";
+    }
     if (notificationView || singlePost || blocksView) {
       const title = blocksView ? "Engellenenler" : notificationView ? "Bildirimler" : "Alıntı";
       document.querySelector("#timeline-title").textContent = title;
