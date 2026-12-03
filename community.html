@@ -42,7 +42,7 @@ article{display:grid;grid-template-columns:2.35rem minmax(0,1fr);gap:.7rem;paddi
 small{color:var(--muted)}
 blockquote{border-left:3px solid #ac7940;margin:.45rem 0;padding-left:.65rem;font-family:Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
 article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.post-actions button{font-size:.82rem;min-height:44px}
+.reading .post-actions :is(button,a,span.post-like){font-size:.82rem;min-width:44px;min-height:44px}
 .post-actions button:focus-visible,.post-link:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 #more-posts{margin:.85rem 1.1rem}
 @media(max-width:680px){
@@ -61,22 +61,40 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .replies textarea{min-height:3.75rem;margin-top:.16rem}
 .replies form button,.replies a{min-height:44px}
 .replies>a{display:inline-flex;align-items:center;font-weight:700}
-.post-actions .post-reply-toggle{display:inline-flex;align-items:center;gap:.32rem;border:1px solid #b0bcab;background:#f0f3e7;color:#294a3c;font:700 .8rem/1.2 system-ui;white-space:nowrap}
+.reading .post-actions .post-reply-toggle{display:inline-flex;align-items:center;gap:.32rem;border:1px solid #b0bcab;background:#f0f3e7;color:#294a3c;font:700 .8rem/1.2 system-ui;white-space:nowrap}
 .post-reply-toggle svg{width:1.04rem;height:1.04rem;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
-.post-actions .post-reply-toggle[aria-expanded=true]{background:#dce8dc;border-color:#879e89}
-.post-actions .post-reply-toggle:hover{background:#e2ebdc}
+.reading .post-actions .post-reply-toggle[aria-expanded=true]{background:#dce8dc;border-color:#879e89}
+.reading .post-actions .post-reply-toggle:hover{background:#e2ebdc}
 .profile-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:0 1.1rem}
 .profile-actions:has(button:not([hidden])){padding-top:.75rem}
 #follow-status{font-size:.85rem;color:var(--muted)}
-.post-actions{display:flex;flex-wrap:wrap;gap:.35rem}
+.post-controls,.replies{grid-column:1/-1;min-width:0}
+.post-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.31rem;margin-top:.62rem;padding-top:.52rem;border-top:1px solid #e5d7ba}
+.reading .post-actions .post-share,.reading .post-actions .post-bookmark,.reading .post-actions .post-action-more{display:inline-flex;align-items:center;justify-content:center;gap:.34rem;min-width:44px;min-height:44px;padding:.35rem .6rem;border:1px solid #cfc2a7;background:#fbf4e5;color:#345346;font:700 .8rem/1.18 system-ui;white-space:nowrap}
+.reading .post-actions .post-share:hover,.reading .post-actions .post-bookmark:hover,.reading .post-actions .post-action-more:hover{background:#eee2c7}
+.reading .post-actions .post-bookmark[aria-pressed=true]{background:#e1ebdc;border-color:#9ab09a}
+.post-bookmark[aria-pressed=true] svg{fill:currentColor}
+.reading .post-actions .post-action-more{margin-inline-start:auto}
+.reading .post-actions .post-action-more[aria-expanded=true]{background:#203e31;color:#fff2d7;border-color:#203e31}
+.post-actions svg,.post-action-panel svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.reading .post-actions .post-action-more svg{stroke-width:2.8}
+.action-number{font-variant-numeric:tabular-nums}
+.post-action-panel{display:flex;justify-content:flex-end;gap:.33rem;flex-wrap:wrap;margin-top:.42rem;padding:.36rem;border:1px solid #dacaaa;border-radius:.58rem;background:#f2ead8}
+.post-action-panel button{display:inline-flex;align-items:center;min-height:44px;gap:.34rem;font-weight:650;font-size:.8rem}
+.post-action-panel .post-secondary-warning{color:#783a36;border-color:#c08a7c;background:#fff7ed}
 .post-actions button[aria-pressed=true]{background:#dce8dc;font-weight:700}
-.post-actions .post-like{display:inline-flex;align-items:center;gap:.34rem;min-height:44px;padding:.36rem .65rem;border:1px solid #c3938a;border-radius:999px;background:#fff6ef;color:#783a36;text-decoration:none;font:700 .8rem/1.2 system-ui;white-space:nowrap}
-.post-actions .post-like:hover{background:#f8e6e0}
-.post-actions .post-like[aria-pressed=true]{background:#f4dedc;color:#842b3a;border-color:#b5787e}
+.reading .post-actions .post-like{display:inline-flex;align-items:center;gap:.34rem;min-height:44px;padding:.36rem .65rem;border:1px solid #c3938a;border-radius:999px;background:#fff6ef;color:#783a36;text-decoration:none;font:700 .8rem/1.2 system-ui;white-space:nowrap}
+.reading .post-actions .post-like:hover{background:#f8e6e0}
+.reading .post-actions .post-like[aria-pressed=true]{background:#f4dedc;color:#842b3a;border-color:#b5787e}
 .post-like svg{width:1.03rem;height:1.03rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .post-like[aria-pressed=true] svg{fill:currentColor}
 .post-like .like-number{font-variant-numeric:tabular-nums}
 .post-like[aria-disabled=true]{opacity:.65;cursor:wait}
+@media(max-width:42rem){
+ .post-actions{gap:.22rem}
+ .post-actions .action-caption{display:none}
+ .reading .post-actions .post-like,.reading .post-actions .post-reply-toggle,.reading .post-actions .post-share,.reading .post-actions .post-bookmark,.reading .post-actions .post-action-more{justify-content:center;min-width:44px;padding:.24rem .42rem}
+}
 .site-head-inner{display:flex;align-items:center;justify-content:space-between;max-width:66rem;margin:auto}
 .site-head-inner a{margin:0}
 .site-head-inner a+a{font:inherit;font-size:.86rem;padding:.55rem .8rem;margin-right:.7rem;border:1px solid #a2baaa;border-radius:1.5rem}
@@ -151,7 +169,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <link rel="stylesheet" href="portrait.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script src="quote-image.js?v=2" defer></script>
-<script type="module" src="community.js?v=6"></script>
+<script type="module" src="community.js?v=7"></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar"><a class="wordmark" href="betwen-lines.html"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</a><div class="shell-links"><a href="community.html?akis=bildirim" id="notifications-nav">Bildirimler</a></div></div></header>

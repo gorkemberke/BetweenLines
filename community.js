@@ -127,6 +127,88 @@ function node(tag, text) {
   return element;
 }
 
+const actionPaths = {
+  heart:"M20.8 4.8a5.4 5.4 0 0 0-7.6 0L12 6l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6l1.2 1.2L12 21l7.6-7.4 1.2-1.2a5.4 5.4 0 0 0 0-7.6Z",
+  reply:"M4 5h16v12H9l-5 4zM8 9h8m-8 4h5",
+  share:"M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7",
+  bookmark:"M7 4h10v16l-5-4-5 4z",
+  more:"M5 12h.01m6.99 0h.01M19 12h.01",
+  edit:"m5 16 11-11 3 3L8 19H5zm9-9 3 3",
+  remove:"M5 7h14m-9 0V4h4v3M7 7l1 13h8l1-13m-7 4v5m4-5v5",
+  report:"M6 21V4m0 1c4-4 8 4 12 0v10c-4 4-8-4-12 0",
+};
+
+function actionIcon(kind) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("focusable", "false");
+  const path = document.createElementNS(icon.namespaceURI, "path");
+  path.setAttribute("d", actionPaths[kind]);
+  icon.append(path);
+  return icon;
+}
+
+function actionCaption(text) {
+  const label = node("span", text);
+  label.className = "action-caption";
+  return label;
+}
+
+let openActions = null;
+
+function appendPostOptions(container, bar, post, entries) {
+  if (!entries.length) return;
+  const trigger = node("button", "");
+  trigger.type = "button";
+  trigger.className = "post-action-more";
+  trigger.setAttribute("aria-label", "Diğer işlemler: " + post.book);
+  trigger.title = "Diğer işlemler";
+  trigger.append(actionIcon("more"));
+  const panel = node("div", "");
+  panel.className = "post-action-panel";
+  panel.id = "post-options-" + post.id;
+  panel.hidden = true;
+  trigger.setAttribute("aria-controls", panel.id);
+  trigger.setAttribute("aria-expanded", "false");
+
+  const current = {container, close(focus = false) {
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (openActions === current) openActions = null;
+    if (focus && trigger.isConnected) trigger.focus();
+  }};
+  trigger.onclick = () => {
+    if (!panel.hidden) return current.close();
+    openActions?.close();
+    openActions = current;
+    trigger.setAttribute("aria-expanded", "true");
+    panel.hidden = false;
+  };
+
+  for (const [button, kind] of entries) {
+    button.prepend(actionIcon(kind));
+    if (kind === "remove" || kind === "report") button.classList.add("post-secondary-warning");
+    const run = button.onclick;
+    button.onclick = event => {
+      current.close(true);
+      return run?.call(button, event);
+    };
+    panel.append(button);
+  }
+  bar.append(trigger);
+  container.append(panel);
+}
+
+document.addEventListener("click", event => {
+  if (openActions && !openActions.container.contains(event.target)) openActions.close();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && openActions) {
+    openActions.close(openActions.container.contains(document.activeElement));
+  }
+});
+
 function reportButton(kind, id) {
   const button = node("button", "Bildir");
   button.type = "button";
@@ -191,8 +273,11 @@ function communityPostUrl(id) {
 }
 
 function sharePostButton(post) {
-  const button = node("button", "Paylaş");
+  const button = node("button", "");
   button.type = "button";
+  button.className = "post-share";
+  button.title = "Paylaş";
+  button.append(actionIcon("share"), actionCaption("Paylaş"));
   button.setAttribute("aria-label", "Topluluk alıntısını paylaş: " + post.book);
   button.onclick = () => {
     imagePost = post;
@@ -267,19 +352,18 @@ function repliesFor(post, initialCount) {
   toggle.setAttribute("aria-controls", details.id);
   toggle.setAttribute("aria-expanded", "false");
   details.setAttribute("aria-labelledby", toggle.id);
-  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  icon.setAttribute("viewBox", "0 0 24 24");
-  icon.setAttribute("aria-hidden", "true");
-  icon.setAttribute("focusable", "false");
-  const path = document.createElementNS(icon.namespaceURI, "path");
-  path.setAttribute("d", "M4 5h16v12H9l-5 4zM8 9h8m-8 4h5");
-  icon.append(path);
-  const labelText = node("span", "");
-  toggle.append(icon, labelText);
+  const number = node("span", "");
+  number.className = "action-number";
+  const labelText = actionCaption("Yanıtlar");
+  toggle.append(actionIcon("reply"), number, labelText);
 
   function paintCount(value) {
-    labelText.textContent = value === null ? "Yanıtlar" : replyNumber.format(value) + " yanıt";
-    toggle.setAttribute("aria-label", labelText.textContent + ": " + post.book);
+    number.textContent = value === null ? "" : replyNumber.format(value);
+    number.hidden = value === null;
+    labelText.textContent = value === null ? "Yanıtlar" : "yanıt";
+    const description = value === null ? "Yanıtlar" : number.textContent + " yanıt";
+    toggle.setAttribute("aria-label", description + ": " + post.book);
+    toggle.title = description;
   }
   paintCount(countOrNull(initialCount));
   const message = node("p", "");
@@ -410,10 +494,15 @@ function repliesFor(post, initialCount) {
 function bookmarkButton(post, initiallySaved) {
   const button = node("button", "");
   button.type = "button";
+  button.className = "post-bookmark";
+  const caption = actionCaption("");
+  button.append(actionIcon("bookmark"), caption);
   let saved = initiallySaved;
 
   function update() {
-    button.textContent = saved ? "Kaydedildi" : "Kaydet";
+    caption.textContent = saved ? "Kaydedildi" : "Kaydet";
+    button.setAttribute("aria-label", caption.textContent);
+    button.title = caption.textContent;
     button.setAttribute("aria-pressed", String(saved));
   }
   update();
@@ -565,20 +654,14 @@ function likeControl(post, like) {
   control.className = "post-like";
   if (editable) control.type = "button";
   else if (!viewer) control.href = "account.html?profil=1";
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", "M20.8 4.8a5.4 5.4 0 0 0-7.6 0L12 6l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6l1.2 1.2L12 21l7.6-7.4 1.2-1.2a5.4 5.4 0 0 0 0-7.6Z");
-  svg.append(path);
   const number = node("span", "");
-  number.className = "like-number";
-  control.append(svg, number, node("span", "beğeni"));
+  number.className = "like-number action-number";
+  control.append(actionIcon("heart"), number, actionCaption("beğeni"));
   let busy = false;
   function paint() {
     const display = like.count === null ? "—" : likeCountFormat.format(like.count);
     number.textContent = display;
+    control.title = display + " beğeni";
     if (editable) control.setAttribute("aria-pressed", String(like.active));
     if (editable || !viewer) control.setAttribute("aria-label",
       (editable ? "Beğeni" : "Beğenmek için giriş yap") + ": " + post.book +
@@ -687,14 +770,20 @@ function cardFor(post, bookmarkState, like, replyCount) {
   shine.addEventListener("animationend", () => foil.classList.remove("foil-tapped"));
   content.append(byline, book, foil, node("p", post.note));
   card.append(avatar, content);
-  const actions = node("p", "");
+  const controls = node("div", "");
+  controls.className = "post-controls";
+  const actions = node("div", "");
   actions.className = "post-actions";
+  actions.setAttribute("role", "group");
+  actions.setAttribute("aria-label", "Gönderi etkileşimleri");
+  controls.append(actions);
+  const extra = [];
   if (like) actions.append(likeControl(post, like));
   const replies = repliesFor(post, replyCount);
   actions.append(replies.toggle, sharePostButton(post));
   if (userId && bookmarkState) actions.append(bookmarkButton(post, bookmarkState.has(post.id)));
   if (userId && post.owner_id === userId) {
-    actions.append(editPostButton(post));
+    extra.push([editPostButton(post), "edit"]);
     const remove = node("button", "Topluluktan kaldır");
     remove.type = "button";
     remove.onclick = async () => {
@@ -710,12 +799,13 @@ function cardFor(post, bookmarkState, like, replyCount) {
         remove.disabled = false;
       }
     };
-    actions.append(remove);
+    extra.push([remove, "remove"]);
   } else if (userId) {
-    actions.append(reportButton("post", post.id));
+    extra.push([reportButton("post", post.id), "report"]);
   }
-  if (actions.childElementCount) content.append(actions);
-  content.append(replies.details);
+  appendPostOptions(controls, actions, post, extra);
+  card.append(controls);
+  card.append(replies.details);
   return card;
 }
 
@@ -770,7 +860,10 @@ async function loadPosts(reset = false) {
     }
     const [likes, counts] = await Promise.all([likesRequest, countsRequest]);
     if (request !== revision) return;
-    if (reset) posts.replaceChildren();
+    if (reset) {
+      openActions?.close();
+      posts.replaceChildren();
+    }
     const seen = featuredView ? new Set([...posts.children].map(card => card.dataset.postId)) : null;
     for (const post of data) {
       if (seen?.has(post.id)) continue;
@@ -1036,6 +1129,7 @@ async function sessionChanged(session) {
   if (id === userId) return;
   userId = id;
   closePostEdit();
+  openActions?.close();
   reportTarget = null;
   if (reportDialog.open) reportDialog.close();
   username = null;
