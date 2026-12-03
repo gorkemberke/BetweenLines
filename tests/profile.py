@@ -9,11 +9,17 @@ sdk = """
 window.supabase = { createClient() {
   const user = { id:"00000000-0000-0000-0000-000000000001", email:"test@example.invalid" };
   const active = () => sessionStorage.getItem("mock-session") === "yes" ? {user} : null;
-  const person = {username:"beta_reader",public_id:"00000000-0000-0000-0001-000000000001"};
+  const person = {username:"beta_reader",public_id:"00000000-0000-0000-0001-000000000001",
+                  bio:sessionStorage.getItem("mock-bio") || "",
+                  favorite_genre:sessionStorage.getItem("mock-genre") || ""};
   let subscription;
   const table = name => ({
     select(_fields, options){this.counted = options?.head;return this;},
-    upsert(row){person.username=row.username;return this;},
+    upsert(row){
+      person.username=row.username; person.bio=row.bio; person.favorite_genre=row.favorite_genre;
+      sessionStorage.setItem("mock-bio",row.bio); sessionStorage.setItem("mock-genre",row.favorite_genre);
+      return this;
+    },
     order(){return this;},
     eq(key,value){
       if (this.counted) return Promise.resolve({count:1,error:null});
@@ -48,6 +54,7 @@ window.supabase = { createClient() {
     }
   }, async rpc(name,args) {
     if(name==="get_public_reader") return {data:"beta_following"};
+    if(name==="get_reader_card") return {data:[{username:person.username,bio:person.bio,favorite_genre:person.favorite_genre}]};
     if (sessionStorage.getItem("mock-no-migration")==="yes") return {error:{code:"PGRST202"}};
     if (name==="my_reader_counts") return {data:[{followers:1,following:1}]};
     const followers=args.direction==="followers";
@@ -80,6 +87,29 @@ with sync_playwright() as playwright:
     expect(page.get_by_text("test@example.invalid")).not_to_be_visible()
     page.get_by_text("Profili düzenle ve ayarlar", exact=True).click()
     expect(page.get_by_text("test@example.invalid")).to_be_visible()
+    expect(page.get_by_text("E-postan ve takip listelerin gizli kalır.", exact=False)).to_be_visible()
+    page.get_by_label("Okur biyografisi").fill("Kitaplardan satır toplarım.")
+    page.get_by_label("Favori tür").fill("Bilim kurgu")
+    page.get_by_role("button", name="Profili kaydet").click()
+    expect(page.locator("#profile-bio")).to_have_text("Kitaplardan satır toplarım.")
+    expect(page.locator("#profile-genre")).to_have_text("Favori tür: Bilim kurgu")
+    page.get_by_role("link", name="Herkese açık profilini gör").click()
+    expect(page.locator("#reader-bio")).to_have_text("Kitaplardan satır toplarım.")
+    expect(page.locator("#reader-genre")).to_have_text("Favori tür: Bilim kurgu")
+    expect(page.get_by_text("test@example.invalid")).to_have_count(0)
+    page.evaluate('sessionStorage.removeItem("mock-session")')
+    page.reload()
+    expect(page.locator("#reader-bio")).to_have_text("Kitaplardan satır toplarım.")
+    expect(page.get_by_text("test@example.invalid")).to_have_count(0)
+    page.evaluate('sessionStorage.setItem("mock-session","yes")')
+    page.goto(base + "account.html?profil=1")
+    expect(page.locator("#profile-bio")).to_have_text("Kitaplardan satır toplarım.")
+    page.get_by_text("Profili düzenle ve ayarlar", exact=True).click()
+    page.get_by_label("Okur biyografisi").fill("")
+    page.get_by_label("Favori tür").fill("")
+    page.get_by_role("button", name="Profili kaydet").click()
+    expect(page.locator("#profile-bio")).to_be_hidden()
+    expect(page.locator("#profile-genre")).to_be_hidden()
 
     page.get_by_role("link", name="Topluluk", exact=True).click()
     page.get_by_role("link", name="Hesabım", exact=True).click()
@@ -111,4 +141,4 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Yeni şifre")).to_be_visible()
     expect(page.get_by_role("heading", name="@beta_reader")).not_to_be_visible()
     assert not errors, errors
-    print("PASS: restored session from both menus, profile tabs, private settings, fallback, sign-out/in, password recovery")
+    print("PASS: profile, public bio/genre, email private, saving/clearing, sign-out/in, password recovery")

@@ -27,6 +27,7 @@ const authForm = document.querySelector("#auth-form");
 const profileForm = document.querySelector("#profile-form");
 const authSubmit = authForm.querySelector("button[type=submit]");
 const profileSubmit = profileForm.querySelector("button[type=submit]");
+const profileColumns = "username,public_id,bio,favorite_genre";
 const signOut = document.querySelector("#sign-out");
 const modes = document.querySelectorAll("[data-mode]");
 let mode = "login";
@@ -134,10 +135,12 @@ function setupAccount(client) {
     profileSubmit.disabled = true;
     status.textContent = "Profil yükleniyor.";
     try {
-      const {data, error} = await client.from("profiles").select("username,public_id").eq("id", user.id).maybeSingle();
+      const {data, error} = await client.from("profiles").select(profileColumns).eq("id", user.id).maybeSingle();
       if (userId !== user.id) return;
       if (error) throw error;
       profileForm.elements.username.value = data?.username ?? "";
+      profileForm.elements.bio.value = data?.bio ?? "";
+      profileForm.elements.favorite_genre.value = data?.favorite_genre ?? "";
       profile.open(user, data);
       status.textContent = data ? "" : "Profilini tamamlamak için bir kullanıcı adı seç.";
     } catch {
@@ -288,8 +291,10 @@ function setupAccount(client) {
     profileSubmit.disabled = true;
     try {
       const username = profileForm.elements.username.value;
-      const {data, error} = await client.from("profiles").upsert({id, username})
-        .select("username,public_id").single();
+      const bio = profileForm.elements.bio.value.trim();
+      const favorite_genre = profileForm.elements.favorite_genre.value.trim();
+      const {data, error} = await client.from("profiles").upsert({id, username, bio, favorite_genre})
+        .select(profileColumns).single();
       if (error) throw error;
       if (userId === id && sessionUser) {
         profile.open(sessionUser, data);

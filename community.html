@@ -91,6 +91,8 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .community-search-row a{text-decoration:none;background:var(--paper);border:1px solid var(--line)}
 .book-info .book-search{color:inherit;text-decoration:underline;text-decoration-color:#b1a58d;text-underline-offset:.18em}
 .book-info .book-search:hover{text-decoration-color:var(--clay)}
+#reader-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:.65rem 0 .45rem;color:var(--ink);line-height:1.52}
+#reader-genre{display:inline-block;border-radius:999px;background:#e3ece0;color:#203b31;padding:.22rem .62rem;font-size:.78rem;max-width:100%;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="reading.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
@@ -109,7 +111,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <a href="account.html?profil=1"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>Hesabım</a>
 </nav></div>
 <main class="community-feed">
-<div class="timeline-head"><span class="edition">Okur ağı</span><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p></div>
+<div class="timeline-head"><span class="edition">Okur ağı</span><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p><p id="reader-bio" hidden></p><p id="reader-genre" hidden></p></div>
 <form id="community-search" action="community.html" method="get" role="search" aria-label="Topluluk araması" hidden>
 <label for="community-query">Kitap veya yazar ara</label>
 <div class="community-search-row">

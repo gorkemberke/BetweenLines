@@ -16,6 +16,8 @@ export function readerProfile(client) {
   const name = byId("profile-name");
   const avatar = byId("profile-avatar");
   const settings = byId("profile-settings");
+  const bio = byId("profile-bio");
+  const genre = byId("profile-genre");
   const publicProfile = byId("public-profile-link");
   const counts = ["posts", "followers", "following"].map(key =>
     byId("profile-" + (key === "posts" ? "post" : key) + "-count")
@@ -34,6 +36,10 @@ export function readerProfile(client) {
     view = "posts";
     name.textContent = "Profilin";
     avatar.textContent = "BL";
+    bio.textContent = "";
+    genre.textContent = "";
+    bio.hidden = true;
+    genre.hidden = true;
     counts.forEach(count => { count.textContent = "—"; });
     views.forEach(button => {
       button.setAttribute("aria-pressed", button.dataset.profileView === "posts");
@@ -169,6 +175,10 @@ export function readerProfile(client) {
     clear();
     account = user;
     rename(profile?.username);
+    bio.textContent = profile?.bio ?? "";
+    genre.textContent = profile?.favorite_genre ? "Favori tür: " + profile.favorite_genre : "";
+    bio.hidden = !bio.textContent;
+    genre.hidden = !genre.textContent;
     if (!profile?.username) settings.open = true;
     if (profile?.public_id) {
       publicProfile.href = publicLink("okur", profile.public_id);

@@ -683,6 +683,42 @@ followButton.onclick = async () => {
   }
 };
 
+let readerCardRevision = 0;
+async function loadReaderCard() {
+  const request = ++readerCardRevision;
+  const title = document.querySelector("#timeline-title");
+  const bio = document.querySelector("#reader-bio");
+  const genre = document.querySelector("#reader-genre");
+  title.textContent = "Okur profili";
+  bio.hidden = true;
+  genre.hidden = true;
+  bio.textContent = "";
+  genre.textContent = "";
+  document.title = "Okur profili · BetweenLines";
+  status.textContent = "Okur profili yükleniyor.";
+  try {
+    const {data, error} = await client.rpc("get_reader_card", {reader:readerId});
+    if (request !== readerCardRevision) return false;
+    if (error) throw error;
+    const reader = data?.[0];
+    if (!reader) {
+      status.textContent = "Okur profili bulunamadı.";
+      return false;
+    }
+    title.textContent = "@" + reader.username;
+    bio.textContent = reader.bio ?? "";
+    genre.textContent = reader.favorite_genre ? "Favori tür: " + reader.favorite_genre : "";
+    bio.hidden = !bio.textContent;
+    genre.hidden = !genre.textContent;
+    document.title = "@" + reader.username + " · BetweenLines";
+    status.textContent = "Akış yükleniyor.";
+    return true;
+  } catch {
+    if (request === readerCardRevision) status.textContent = "Okur profili yüklenemedi. Sayfayı yenileyip tekrar dene.";
+    return false;
+  }
+}
+
 async function sessionChanged(session) {
   const id = session?.user?.id ?? null;
   if (id === userId) return;
@@ -711,6 +747,10 @@ async function sessionChanged(session) {
   if (notificationView && id) {
     void loadNotifications(true);
     return;
+  }
+  if (profileView) {
+    const visible = await loadReaderCard();
+    if (!visible || userId !== id) return;
   }
   if (!id) {
     if (!followingView && !savedView && !notificationView && !blocksView) void loadPosts(true);
@@ -824,14 +864,6 @@ window.addEventListener("DOMContentLoaded", async () => {
         status.textContent = "Okur profili bulunamadı.";
         return;
       }
-      const {data, error} = await client.rpc("get_public_reader", {reader:readerId});
-      if (error) throw error;
-      if (!data) {
-        status.textContent = "Okur profili bulunamadı.";
-        return;
-      }
-      document.querySelector("#timeline-title").textContent = "@" + data;
-      document.title = "@" + data + " · BetweenLines";
     }
     client.auth.onAuthStateChange((_event, session) => setTimeout(() => sessionChanged(session), 0));
   } catch {

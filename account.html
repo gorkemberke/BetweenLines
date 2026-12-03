@@ -11,7 +11,7 @@
 header{background:#203b31;padding:1.4rem;color:white}header a{color:inherit}
 main{max-width:36rem;margin:auto;padding:1rem}.panel{background:#fffdf7;border:1px solid #dfd9cb;border-radius:1rem;padding:1.2rem}
 h1,h2{font-family:Georgia,serif;margin:.2em 0 .6em}
-label{display:block;margin:.7rem 0}input{width:100%;display:block;border:1px solid #938f81;border-radius:.4rem;padding:.55rem;font:inherit}
+label{display:block;margin:.7rem 0}input,textarea{width:100%;display:block;border:1px solid #938f81;border-radius:.4rem;padding:.55rem;font:inherit}
 button{font:inherit;border:1px solid #34574a;border-radius:2rem;padding:.45rem .85rem;background:#fff;color:#203b31;cursor:pointer}
 button[type=submit]{background:#203b31;color:white}button:disabled{opacity:.65;cursor:wait}
 nav{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
@@ -34,6 +34,10 @@ small{color:#53645b}
 #profile-settings{border-top:1px solid var(--line);margin-top:1.1rem;padding-top:.7rem}
 #profile-settings summary{cursor:pointer;font-weight:700;color:var(--green)}
 #profile-email{overflow-wrap:anywhere}
+.profile-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem .5rem .8rem}
+.profile-genre{display:inline-block;border-radius:999px;background:var(--moss);color:var(--ink);padding:.22rem .62rem;font-size:.79rem;max-width:100%;overflow-wrap:anywhere;margin:0 .5rem .6rem}
+#profile-form textarea{resize:vertical;min-height:5rem}
+#profile-public-help{font-size:.86rem;color:var(--muted)}
 #profile-list-status{font-size:.86rem;color:var(--muted)}
 </style>
 <link rel="stylesheet" href="reading.css?v=5">
@@ -69,6 +73,8 @@ small{color:#53645b}
 <section id="profile-panel" class="panel" hidden>
 <div class="profile-cover" aria-hidden="true"></div>
 <div class="profile-identity"><span id="profile-avatar" aria-hidden="true">BL</span><h2 id="profile-name">Profilin</h2></div>
+<p id="profile-bio" class="profile-bio" hidden></p>
+<p id="profile-genre" class="profile-genre" hidden></p>
 <nav class="profile-views" aria-label="Profil bölümleri">
 <button type="button" data-profile-view="posts" aria-pressed="true" aria-controls="profile-content"><strong id="profile-post-count">—</strong>Gönderiler</button>
 <button type="button" data-profile-view="followers" aria-pressed="false" aria-controls="profile-content"><strong id="profile-followers-count">—</strong>Takipçiler</button>
@@ -86,6 +92,9 @@ small{color:#53645b}
 <form id="profile-form">
 <label>Kullanıcı adı <input name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-help"></label>
 <small id="username-help">3–24 karakter kullan. Küçük İngilizce harfler, rakamlar ve alt çizgi kabul edilir.</small>
+<p id="profile-public-help">Kullanıcı adın, biyografin ve favori türün herkese açık profilde görünür. E-postan ve takip listelerin gizli kalır.</p>
+<label>Okur biyografisi (isteğe bağlı)<textarea name="bio" maxlength="160" aria-describedby="profile-public-help" placeholder="Nasıl bir okursun?"></textarea></label>
+<label>Favori tür (isteğe bağlı)<input name="favorite_genre" maxlength="40" aria-describedby="profile-public-help" placeholder="Örn. bilim kurgu"></label>
 <p><button type="submit">Profili kaydet</button></p>
 </form>
 <p><a href="community.html?akis=engellenen">Engellenen okurlar</a></p>
