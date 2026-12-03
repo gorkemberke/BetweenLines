@@ -1,5 +1,5 @@
 import {projectUrl, publishableKey} from "./account-config.js";
-import {readerProfile} from "./reader-profile.js";
+import {readerProfile} from "./reader-profile.js?v=2";
 
 const status = document.querySelector("#account-status");
 const authPanel = document.querySelector("#auth-panel");

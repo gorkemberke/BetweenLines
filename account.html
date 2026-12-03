@@ -17,31 +17,55 @@ button[type=submit]{background:#203b31;color:white}button:disabled{opacity:.65;c
 nav{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
 nav button[aria-pressed=true]{background:#dee9e1;font-weight:700}
 small{color:#53645b}
-#profile-panel{overflow:hidden}
-.profile-cover{height:5rem;border-radius:.65rem .65rem .2rem .2rem;background:radial-gradient(ellipse at 80% 20%,#bf9a60 0,transparent 47%),linear-gradient(135deg,#183a2e,#3b6554)}
-.profile-identity{display:flex;align-items:flex-end;gap:.75rem;position:relative;margin:-1.65rem .5rem .85rem}
-#profile-avatar{width:3.45rem;height:3.45rem;flex:none;display:grid;place-items:center;border-radius:.85rem;background:#eadbb6;border:3px solid var(--paper);font:700 1.2rem var(--serif)}
-#profile-name{font:700 clamp(1.25rem,4.1vw,1.8rem)/1.1 var(--serif);overflow-wrap:anywhere;margin:.1rem 0 .2rem}
-.profile-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem;margin:.85rem 0}
-.profile-views button{min-height:3.25rem;border-radius:.6rem;padding:.35rem .1rem;font-size:.77rem}
-.profile-views strong{display:block;font-size:1.02rem;line-height:1.15}
-#profile-content{min-width:0}
-#profile-content ul{padding:0;margin:0;list-style:none}
-.profile-post,.profile-reader{display:block;padding:.66rem .75rem;border:1px solid var(--line);background:#f9f6ee;border-radius:.55rem;margin:.36rem 0;text-decoration:none;overflow-wrap:anywhere}
-.profile-post:hover,.profile-reader:hover{background:var(--moss)}
-.profile-post strong{font:700 1.02rem var(--serif);display:block}
-.profile-post span{display:block;color:var(--ink);font-size:.82rem;margin-top:.2rem}
-#profile-settings{border-top:1px solid var(--line);margin-top:1.1rem;padding-top:.7rem}
-#profile-settings summary{cursor:pointer;font-weight:700;color:var(--green)}
+.account-main:has(#profile-panel:not([hidden])){max-width:58rem;padding-top:clamp(.9rem,4vw,2.4rem);padding-bottom:2.5rem}
+.account-main:has(#profile-panel:not([hidden]))>.reading-intro{display:none}
+.reading .account-main #profile-panel{padding:0;border-radius:1.15rem;box-shadow:0 16px 40px #34271012}
+.reading .account-main #profile-panel .profile-cover{isolation:isolate;position:relative;min-height:clamp(8.1rem,20vw,12.5rem);display:flex;align-items:flex-start;padding:clamp(1rem,4vw,2rem);overflow:hidden;
+ background:#172f27 linear-gradient(95deg,#132b23 5%,#172f27e6 40%,#172f2714 83%);color:#ffeac5;border-bottom:1px solid #bb914f}
+.profile-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#142d25e6 3%,#142d2570 52%,#142d2520),url("reading-hero.svg") right 45%/auto 170% no-repeat}
+.profile-cover::after{content:"";position:absolute;inset:.55rem;border:1px solid #edcd956e;border-radius:.75rem .75rem 0 0;pointer-events:none}
+.profile-cover-label{font:750 .69rem/1.5 system-ui;letter-spacing:.17em;text-transform:uppercase;display:grid;gap:.25rem}
+.profile-cover-label b{font:italic 400 1.2rem/1.25 var(--serif);letter-spacing:normal;text-transform:none}
+.profile-body{position:relative;padding:0 clamp(.85rem,4vw,2.1rem) clamp(1rem,4vw,2rem)}
+.profile-identity{display:flex;align-items:flex-end;gap:clamp(.6rem,2vw,1.1rem);margin-top:-2.65rem;min-width:0}
+#profile-avatar{display:grid;place-items:center;position:relative;flex:none;width:clamp(4.35rem,12vw,5.5rem);aspect-ratio:1;border:4px solid var(--paper);border-radius:.85rem;background:linear-gradient(145deg,#f5ddab,#d1aa6a 80%);color:#243a2f;box-shadow:0 4px 10px #31251f26;font:700 clamp(1.4rem,3vw,1.95rem)/1 var(--serif)}
+#profile-avatar::after{content:"";position:absolute;inset:.24rem;border:1px solid #805d32a0;border-radius:.52rem}
+.profile-identity-copy{min-width:0;padding-top:2.85rem;padding-bottom:.15rem}
+#profile-name{margin:0;font:700 clamp(1.4rem,5vw,2.35rem)/1.04 var(--serif);letter-spacing:-.035em;overflow-wrap:anywhere}
+.profile-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:.85rem 0 .45rem;max-width:58ch;color:#344940}
+.profile-genre{display:inline-block;border-radius:999px;background:var(--moss);color:var(--ink);padding:.24rem .7rem;font-size:.8rem;max-width:100%;overflow-wrap:anywhere;margin:.65rem 0 0}
+.profile-links{display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0 .95rem}
+.reading .profile-links a{min-height:44px;display:inline-flex;align-items:center;padding:.35rem .7rem;border:1px solid #d9d2c1;border-radius:.45rem;font-size:.8rem;font-weight:700;text-decoration:none}
+.reading .profile-links a:hover{background:var(--moss)}
+.profile-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #d9d0bb;background:#f4efe2;border-radius:.75rem;padding:.25rem;margin:.25rem 0 0}
+.profile-views button{border:1px solid transparent;min-height:3.75rem;padding:.25rem .12rem;background:transparent;border-radius:.52rem;font:650 clamp(.71rem,2.7vw,.83rem)/1.12 system-ui}
+.profile-views strong{display:block;font:700 clamp(1.13rem,4vw,1.5rem)/1.05 var(--serif);margin-bottom:.24rem}
+.profile-views button:not([aria-pressed=true]):hover{background:#e9e3d3}
+.profile-views button[aria-pressed=true]{background:var(--forest);color:#fff2d8;border-color:#315042}
+#profile-content{min-width:0;padding:1.2rem 0 .2rem}
+#profile-view-title{font:700 1.38rem/1.1 var(--serif);margin:0 0 .6rem}
+#profile-list{padding:0;margin:0;list-style:none;display:grid;gap:.55rem}
+@media(min-width:45rem){#profile-list[data-kind=posts]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.reading .profile-post,.reading .profile-reader{display:flex;align-items:flex-start;gap:.65rem;height:100%;padding:.8rem;border:1px solid var(--line);background:#f9f6ee;border-radius:.62rem;text-decoration:none;overflow-wrap:anywhere}
+.reading .profile-post:hover,.reading .profile-reader:hover{border-color:#a18c64;background:#f5efdf}
+.profile-post::before{content:"“";flex:none;display:grid;place-items:center;width:2rem;aspect-ratio:1;border-radius:.35rem;background:#e9ddbf;color:#3e4b38;font:700 1.9rem/1 var(--serif);padding-top:.36rem}
+.profile-post>div{min-width:0}
+.profile-post strong{font:700 1.03rem/1.2 var(--serif);display:block}
+.profile-post .post-author{display:block;color:var(--muted);font-size:.72rem;margin:.16rem 0 .38rem}
+.profile-post q{display:block;color:var(--ink);font:400 .92rem/1.4 var(--serif);quotes:none}
+.reading .profile-reader{align-items:center;min-height:3rem;font-weight:700}
+.profile-reader-mark{display:grid;place-items:center;flex:none;width:1.9rem;aspect-ratio:1;background:#e9ddbf;color:#3c4836;border-radius:50%;font:700 .72rem/1 system-ui}
+#profile-more{margin-top:.65rem}
+#profile-settings{border-top:1px solid var(--line);margin-top:1.15rem;padding-top:.55rem}
+#profile-settings summary{cursor:pointer;font-weight:700;color:var(--green);min-height:44px;align-content:center}
 #profile-email{overflow-wrap:anywhere}
-.profile-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem .5rem .8rem}
-.profile-genre{display:inline-block;border-radius:999px;background:var(--moss);color:var(--ink);padding:.22rem .62rem;font-size:.79rem;max-width:100%;overflow-wrap:anywhere;margin:0 .5rem .6rem}
 #profile-form textarea{resize:vertical;min-height:5rem}
-#profile-public-help{font-size:.86rem;color:var(--muted)}
-#profile-list-status{font-size:.86rem;color:var(--muted)}
+#profile-public-help,#profile-list-status{font-size:.86rem;color:var(--muted)}
+#profile-list-status:empty{margin:0}
+#profile-list-status:not(:empty){border:1px dashed #d9d0bb;border-radius:.62rem;padding:.7rem .85rem;margin:.2rem 0 .6rem}
 </style>
 <link rel="stylesheet" href="reading.css?v=9">
-<script type="module" src="account.js"></script>
+<script type="module" src="account.js?v=2"></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar"><a class="wordmark" href="betwen-lines.html"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</a><div class="shell-links"><a href="community.html">Topluluk</a></div></div></header>
@@ -71,23 +95,25 @@ small{color:#53645b}
 </form>
 </section>
 <section id="profile-panel" class="panel" hidden>
-<div class="profile-cover" aria-hidden="true"></div>
-<div class="profile-identity"><span id="profile-avatar" aria-hidden="true">BL</span><h2 id="profile-name">Profilin</h2></div>
+<div class="profile-cover" aria-hidden="true"><span class="profile-cover-label">BetweenLines · Ex Libris<b>Okur Portresi</b></span></div>
+<div class="profile-body">
+<div class="profile-identity"><span id="profile-avatar" aria-hidden="true">BL</span><div class="profile-identity-copy"><h1 id="profile-name">Profilin</h1></div></div>
 <p id="profile-bio" class="profile-bio" hidden></p>
 <p id="profile-genre" class="profile-genre" hidden></p>
+<div class="profile-links"><a id="profile-edit-link" href="#profile-settings">Profili düzenle</a><a id="public-profile-link" hidden>Açık profili gör</a></div>
 <nav class="profile-views" aria-label="Profil bölümleri">
 <button type="button" data-profile-view="posts" aria-pressed="true" aria-controls="profile-content"><strong id="profile-post-count">—</strong>Gönderiler</button>
 <button type="button" data-profile-view="followers" aria-pressed="false" aria-controls="profile-content"><strong id="profile-followers-count">—</strong>Takipçiler</button>
 <button type="button" data-profile-view="following" aria-pressed="false" aria-controls="profile-content"><strong id="profile-following-count">—</strong>Takip Edilenler</button>
 </nav>
-<section id="profile-content" aria-label="Profil gönderileri">
+<section id="profile-content" aria-labelledby="profile-view-title">
+<h2 id="profile-view-title">Gönderilerin</h2>
 <p id="profile-list-status" role="status"></p>
 <ul id="profile-list"></ul>
 <button type="button" id="profile-more" hidden>Daha fazla göster</button>
 </section>
-<p><a id="public-profile-link" hidden>Herkese açık profilini gör</a></p>
 <details id="profile-settings">
-<summary>Profili düzenle ve ayarlar</summary>
+<summary>Profil ve hesap ayarları</summary>
 <p id="profile-email"></p>
 <form id="profile-form">
 <label>Kullanıcı adı <input name="username" required minlength="3" maxlength="24" pattern="[a-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-help"></label>
@@ -100,6 +126,7 @@ small{color:#53645b}
 <p><a href="community.html?akis=engellenen">Engellenen okurlar</a></p>
 <button type="button" id="sign-out">Çıkış yap</button>
 </details>
+</div>
 </section>
 </main>
 </body>

@@ -3,6 +3,8 @@ const views = [...document.querySelectorAll("[data-profile-view]")];
 const lists = byId("profile-list");
 const message = byId("profile-list-status");
 const more = byId("profile-more");
+const viewTitle = byId("profile-view-title");
+const viewNames = {posts:"Gönderilerin", followers:"Takipçilerin", following:"Takip ettiğin okurlar"};
 const pageSize = 24;
 const graphSize = 25;
 
@@ -22,6 +24,11 @@ export function readerProfile(client) {
   const counts = ["posts", "followers", "following"].map(key =>
     byId("profile-" + (key === "posts" ? "post" : key) + "-count")
   );
+  byId("profile-edit-link").addEventListener("click", event => {
+    event.preventDefault();
+    settings.open = true;
+    settings.querySelector("summary").focus();
+  });
   let account;
   let view = "posts";
   let offset = 0;
@@ -49,7 +56,8 @@ export function readerProfile(client) {
     publicProfile.removeAttribute("href");
     settings.open = false;
     lists.replaceChildren();
-    byId("profile-content").setAttribute("aria-label", "Profil gönderileri");
+    viewTitle.textContent = viewNames.posts;
+    lists.dataset.kind = "posts";
     message.textContent = "";
     more.hidden = true;
     more.disabled = false;
@@ -118,14 +126,25 @@ export function readerProfile(client) {
           link.href = publicLink("gonderi", row.id);
           link.className = "profile-post";
           const title = document.createElement("strong");
-          title.textContent = row.book + " · " + row.author;
-          const quote = document.createElement("span");
+          title.textContent = row.book;
+          const author = document.createElement("span");
+          author.className = "post-author";
+          author.textContent = row.author ?? "";
+          const quote = document.createElement("q");
           quote.textContent = row.quote.length > 160 ? row.quote.slice(0, 157) + "…" : row.quote;
-          link.append(title, quote);
+          const excerpt = document.createElement("div");
+          excerpt.append(title, author, quote);
+          link.append(excerpt);
         } else {
           link.href = publicLink("okur", row.reader_id);
           link.className = "profile-reader";
-          link.textContent = "@" + row.username;
+          const mark = document.createElement("span");
+          mark.className = "profile-reader-mark";
+          mark.setAttribute("aria-hidden", "true");
+          mark.textContent = row.username.slice(0, 2).toLocaleUpperCase("tr");
+          const reader = document.createElement("span");
+          reader.textContent = "@" + row.username;
+          link.append(mark, reader);
         }
         entry.append(link);
         lists.append(entry);
@@ -194,9 +213,8 @@ export function readerProfile(client) {
       if (!account) return;
       view = button.dataset.profileView;
       offset = 0;
-      byId("profile-content").setAttribute("aria-label", {
-        posts:"Profil gönderileri", followers:"Takipçiler", following:"Takip edilen okurlar"
-      }[view]);
+      viewTitle.textContent = viewNames[view];
+      lists.dataset.kind = view;
       views.forEach(item => item.setAttribute("aria-pressed", item === button));
       void load(true);
     };
