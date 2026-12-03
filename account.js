@@ -1,4 +1,5 @@
 import {projectUrl, publishableKey} from "./account-config.js";
+import {readerProfile} from "./reader-profile.js";
 
 const status = document.querySelector("#account-status");
 const authPanel = document.querySelector("#auth-panel");
@@ -11,6 +12,7 @@ const passwordLabel = document.querySelector("#login-password");
 const passwordReset = document.querySelector("#request-reset");
 const recoveryKey = "betweenlines-recovery-user";
 const callback = new URLSearchParams(location.hash.slice(1));
+const openedFromProfileLink = new URLSearchParams(location.search).get("profil") === "1";
 const confirmingSignup = callback.get("type") === "signup" && callback.has("access_token") && !callback.has("error");
 let leavingAccount = false;
 
@@ -29,6 +31,7 @@ const signOut = document.querySelector("#sign-out");
 const modes = document.querySelectorAll("[data-mode]");
 let mode = "login";
 let userId = null;
+let sessionUser = null;
 let recoveryUserId = null;
 try {
   recoveryUserId = sessionStorage.getItem(recoveryKey);
@@ -88,6 +91,8 @@ async function initialize() {
 }
 
 function setupAccount(client) {
+  const profile = readerProfile(client);
+  let authRevision = 0;
   async function renderSession(session) {
     if (leavingAccount) return;
     const user = session?.user;
@@ -97,6 +102,8 @@ function setupAccount(client) {
       authPanel.hidden = true;
       profilePanel.hidden = true;
       userId = null;
+      sessionUser = null;
+      profile.clear();
       status.textContent = "Yeni şifreni belirle.";
       return;
     }
@@ -107,25 +114,31 @@ function setupAccount(client) {
     }
     if (!user) {
       userId = null;
+      sessionUser = null;
+      profile.clear();
       authPanel.hidden = false;
       profilePanel.hidden = true;
       profileForm.reset();
       document.querySelector("#profile-email").textContent = "";
+      status.textContent = "";
       return;
     }
     authPanel.hidden = true;
     profilePanel.hidden = false;
+    sessionUser = user;
     document.querySelector("#profile-email").textContent = user.email ?? "";
     if (user.id === userId) return;
     userId = user.id;
+    profile.clear();
     profileForm.reset();
     profileSubmit.disabled = true;
     status.textContent = "Profil yükleniyor.";
     try {
-      const {data, error} = await client.from("profiles").select("username").eq("id", user.id).maybeSingle();
+      const {data, error} = await client.from("profiles").select("username,public_id").eq("id", user.id).maybeSingle();
       if (userId !== user.id) return;
       if (error) throw error;
       profileForm.elements.username.value = data?.username ?? "";
+      profile.open(user, data);
       status.textContent = data ? "" : "Profilini tamamlamak için bir kullanıcı adı seç.";
     } catch {
       if (userId === user.id) status.textContent = "Profil yüklenemedi. Sayfayı yenileyip tekrar dene.";
@@ -134,14 +147,39 @@ function setupAccount(client) {
     }
   }
 
-  status.textContent = "";
   client.auth.onAuthStateChange((event, session) => {
+    // Read the restored session explicitly below. A startup callback alone
+    // shouldn't send the reader to the login form while the SDK initializes.
+    if (event === "INITIAL_SESSION") return;
+    const revision = ++authRevision;
     if (event === "PASSWORD_RECOVERY" && session?.user) setRecoveryUser(session.user.id);
     if (event === "SIGNED_OUT") {
       setRecoveryUser(null);
       chooseMode("login");
     }
-    setTimeout(() => renderSession(session), 0);
+    setTimeout(() => {
+      if (revision === authRevision) void renderSession(session);
+    }, 0);
+  });
+
+  async function restoreSession() {
+    const revision = authRevision;
+    try {
+      const {data, error} = await client.auth.getSession();
+      if (revision !== authRevision) return;
+      if (error) {
+        if (error.name === "AuthSessionMissingError") await renderSession(null);
+        else status.textContent = "Oturum kontrol edilemedi. Sayfayı yenileyip tekrar dene.";
+        return;
+      }
+      await renderSession(data.session);
+    } catch {
+      if (revision === authRevision) status.textContent = "Oturum kontrol edilemedi. Sayfayı yenileyip tekrar dene.";
+    }
+  }
+  void restoreSession();
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) void restoreSession();
   });
 
   for (const button of modes) button.onclick = () => chooseMode(button.dataset.mode);
@@ -180,7 +218,8 @@ function setupAccount(client) {
       if (registering) {
         goHome(result.data.session ? "dogrulandi" : "eposta");
       } else if (result.data.session) {
-        goHome();
+        if (openedFromProfileLink) await renderSession(result.data.session);
+        else goHome();
       } else {
         throw new Error("Missing session");
       }
@@ -249,9 +288,13 @@ function setupAccount(client) {
     profileSubmit.disabled = true;
     try {
       const username = profileForm.elements.username.value;
-      const {error} = await client.from("profiles").upsert({id, username});
+      const {data, error} = await client.from("profiles").upsert({id, username})
+        .select("username,public_id").single();
       if (error) throw error;
-      if (userId === id) status.textContent = "Profil kaydedildi.";
+      if (userId === id && sessionUser) {
+        profile.open(sessionUser, data);
+        status.textContent = "Profil kaydedildi.";
+      }
     } catch (error) {
       if (userId === id) status.textContent = error.code === "23505"
         ? "Bu kullanıcı adı alınmış. Başka bir ad seç."
