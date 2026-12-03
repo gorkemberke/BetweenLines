@@ -1,8 +1,12 @@
-const cacheName = "betweenlines-app-v1";
+const cacheName = "betweenlines-app-v2";
 const entry = new URL("betwen-lines.html", self.registration.scope).href;
-const assets = ["betwen-lines.html", "manifest.webmanifest", "icons/icon-180.png",
+const offlinePage = new URL("offline.html", self.registration.scope).href;
+const assets = ["betwen-lines.html", "offline.html", "manifest.webmanifest", "icons/icon-180.png",
   "icons/icon-192.png", "icons/icon-512.png"].map(path => new URL(path, self.registration.scope).href);
 const navigationPaths = ["", "index.html", "betwen-lines.html"].map(path =>
+  new URL(path, self.registration.scope).pathname
+);
+const onlinePaths = ["community.html", "account.html"].map(path =>
   new URL(path, self.registration.scope).pathname
 );
 
@@ -41,6 +45,14 @@ self.addEventListener("fetch", event => {
         return response;
       } catch {
         return (await cache.match(entry)) ?? Response.error();
+      }
+    })());
+  } else if (request.mode === "navigate" && onlinePaths.includes(url.pathname)) {
+    event.respondWith((async () => {
+      try {
+        return await fetch(request);
+      } catch {
+        return (await caches.match(offlinePage)) ?? Response.error();
       }
     })());
   } else if (assets.includes(url.href)) {

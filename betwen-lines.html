@@ -28,7 +28,8 @@ textarea{min-height:5rem;resize:vertical}small{color:#53645b}article>small+small
 dialog form{padding:0;border:0;background:none;margin:0}
 
 .app-nav [aria-hidden]{display:none}
-#offline-status{margin-bottom:.5rem;color:#53645b}
+#offline-status,#draft-status,#search-help{margin:.45rem 0;color:#53645b;font-size:.88rem}
+#search-label{margin-bottom:.35rem}
 @media(max-width:680px){
   header{padding:calc(1.05rem + env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 1rem max(1rem,env(safe-area-inset-left))}
   header h1{font-size:clamp(1.45rem,6vw,2rem)}
@@ -64,11 +65,14 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <p id="status" role="status"></p>
 <button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
 <section id="browse">
-<label id="search-label" hidden>Kitap veya yazar ara<input type="search" id="search"></label>
+<label id="search-label" for="search" hidden>Alıntı ara</label>
+<input type="search" id="search" hidden maxlength="160" placeholder="Kitap, yazar, alıntı veya not" aria-describedby="search-help">
+<p id="search-help" hidden role="status"></p>
 <div id="posts"></div>
 </section>
 <form id="compose" hidden aria-labelledby="compose-title">
 <h2 id="compose-title">Alıntı ekle</h2>
+<p id="draft-status" hidden role="status"></p>
 <label>Kitap adı<input name="book" required maxlength="120"></label>
 <label>Yazar<input name="author" required maxlength="100"></label>
 <label>Sayfa numarası (isteğe bağlı)<input name="page" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9" aria-describedby="page-help"><small id="page-help">Örneğin 42</small></label>
@@ -76,6 +80,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
 <div class="actions">
 <button type="submit" id="compose-submit">Akışa ekle</button>
+<button type="button" id="discard-draft" hidden>Taslağı sil</button>
 <button type="button" id="cancel-edit" hidden>Vazgeç</button>
 </div>
 </form>
@@ -117,6 +122,54 @@ const status = document.querySelector("#status");
 const search = document.querySelector("#search");
 const fields = {book:120, author:100, quote:600, note:800};
 const pageNumberPattern = /^[1-9][0-9]{0,8}$/;
+const draftKey = "betweenlines-quote-draft-v1";
+const draftFields = {...fields, page:9};
+const draftStatus = document.querySelector("#draft-status");
+const discardDraft = document.querySelector("#discard-draft");
+let draft = {};
+let draftError = "";
+try {
+  const stored = JSON.parse(localStorage.getItem(draftKey));
+  for (const [name, limit] of Object.entries(draftFields)) {
+    if (typeof stored?.[name] === "string") draft[name] = stored[name].slice(0, limit);
+  }
+} catch {}
+
+function restoreDraft() {
+  for (const name of Object.keys(draftFields)) compose.elements[name].value = draft[name] ?? "";
+  renderDraftStatus();
+}
+
+function writeDraft() {
+  draft = Object.fromEntries(Object.keys(draftFields).map(name => [name, compose.elements[name].value]));
+  const hasText = Object.values(draft).some(value => value.trim());
+  try {
+    if (hasText) localStorage.setItem(draftKey, JSON.stringify(draft));
+    else localStorage.removeItem(draftKey);
+    draftError = "";
+  } catch {
+    draftError = "Taslak bu tarayıcıya kaydedilemedi. Sayfayı kapatırsan son değişikliklerin kaybolabilir.";
+  }
+  renderDraftStatus();
+}
+
+function renderDraftStatus() {
+  const hasText = Object.values(draft).some(value => value.trim());
+  draftStatus.hidden = editingPost !== null || !(hasText || draftError);
+  discardDraft.hidden = editingPost !== null || !hasText;
+  const message = draftError || "Taslak bu cihazda saklanıyor. Henüz paylaşılmadı.";
+  if (draftStatus.textContent !== message) draftStatus.textContent = message;
+}
+
+compose.addEventListener("input", () => {
+  if (editingPost === null && view === "new") writeDraft();
+});
+discardDraft.onclick = () => {
+  if (!window.confirm("Bu taslağı silmek istiyor musun?")) return;
+  compose.reset();
+  writeDraft();
+  compose.elements.book.focus();
+};
 const shareDialog = document.querySelector("#share-dialog");
 const shareUrl = document.querySelector("#share-url");
 const copyStatus = document.querySelector("#copy-status");
@@ -211,8 +264,10 @@ function persist(message) {
   try {
     localStorage.setItem(key, JSON.stringify(state));
     status.textContent = message;
+    return true;
   } catch {
     status.textContent = "Tarayıcı depolaması kullanılamıyor. Değişiklikler bu oturumda kalacak.";
+    return false;
   }
 }
 
@@ -383,6 +438,7 @@ function startEdit(post) {
 function finishEdit() {
   editingPost = null;
   compose.reset();
+  if (view === "new") restoreDraft();
   render();
   document.querySelector('[data-view][aria-pressed="true"]').focus();
 }
@@ -422,22 +478,26 @@ function render() {
   document.querySelector("#compose-title").textContent = editingPost ? "Alıntıyı düzenle" : "Alıntı ekle";
   document.querySelector("#compose-submit").textContent = editingPost ? "Değişiklikleri kaydet" : "Akışa ekle";
   document.querySelector("#cancel-edit").hidden = editingPost === null;
-  document.querySelector("#search-label").hidden = view !== "discover";
+  renderDraftStatus();
+  const searchable = !showCompose && (view === "discover" || view === "saved");
+  document.querySelector("#search-label").hidden = !searchable;
+  search.hidden = !searchable;
   document.querySelectorAll("[data-view]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.view === view);
   });
-  const query = searchKey(search.value);
+  const query = searchable ? searchKey(search.value) : "";
   const discovering = view === "discover";
   const visible = state.posts.filter(post => {
-    if (view === "saved") return state.saved.includes(post.id);
-    if (post.sharedOnly) return false;
-    if (discovering) return searchKey(post.book + " " + post.author).includes(query);
-    return true;
+    if (view === "saved" ? !state.saved.includes(post.id) : post.sharedOnly) return false;
+    return !query || [post.book, post.author, post.quote, post.note].some(value => searchKey(value).includes(query));
   });
+  const searchHelp = document.querySelector("#search-help");
+  searchHelp.hidden = !query;
+  searchHelp.textContent = query ? visible.length + " sonuç" : "";
   posts.replaceChildren();
   if (!visible.length) {
     const message = {
-      saved:"Henüz kaydedilmiş alıntı yok.",
+      saved:query ? "Aramana uygun kaydedilmiş alıntı yok." : "Henüz kaydedilmiş alıntı yok.",
       discover:"Aramana uygun kitap bulunamadı.",
       feed:"Henüz akışta alıntı yok."
     };
@@ -509,7 +569,9 @@ document.querySelectorAll("[data-view]").forEach(button => {
       editingPost = null;
       compose.reset();
     }
+    if (view !== button.dataset.view) search.value = "";
     view = button.dataset.view;
+    if (view === "new") restoreDraft();
     status.textContent = "";
     render();
     if (view === "new") compose.elements.book.focus();
@@ -542,8 +604,13 @@ compose.onsubmit = event => {
     return;
   }
   state.posts.unshift({id:newPostId(), comments:[], ...values});
-  persist("Alıntın akışa eklendi.");
+  if (!persist("Alıntın akışa eklendi.")) {
+    state.posts.shift();
+    status.textContent = "Alıntın kaydedilemedi. Yazdıkların hâlâ formda; tekrar deneyebilirsin.";
+    return;
+  }
   compose.reset();
+  writeDraft();
   view = "feed";
   render();
 };

@@ -1,8 +1,18 @@
-# BetweenLines hesap kurulumu
+# BetweenLines: hesap ve beta kurulumu
 
-1. Supabase projesinde `supabase/migrations/001_profiles.sql` dosyasını SQL Editor üzerinden bir kez çalıştır.
-2. Authentication URL Configuration bölümünde Site URL olarak `https://gorkemberke.github.io/BetweenLines/`, Redirect URLs listesine `https://gorkemberke.github.io/BetweenLines/account.html` ekle. E-posta doğrulamasını etkin tut.
-3. `account-config.js` dosyasına proje URL’sini ve `sb_publishable_` ile başlayan publishable anahtarı ekle. Gizli anahtarları depoya ekleme.
-4. Yayında test hesabıyla kayıt ol, e-postayı doğrula, giriş yap, kullanıcı adı kaydet ve çıkış yap. İkinci hesapla ilk hesabın profil satırının okunamadığını ve güncellenemediğini doğrula.
+## Yeni bir Supabase projesi kurarken
 
-Alıntılar ve yorumlar bu adımda tarayıcıda saklanmaya devam eder.
+1. `supabase/migrations/` içindeki SQL dosyalarını `001`'den `009`'a kadar numara sırasıyla bir kez uygula. Çalışan projede uygulanmış dosyaları tekrar çalıştırma.
+2. Authentication → URL Configuration'da Site URL olarak `https://gorkemberke.github.io/BetweenLines/` kullan. Redirect URLs listesine `https://gorkemberke.github.io/BetweenLines/account.html` ekle. E-posta doğrulaması açık kalmalı.
+3. `account-config.js` dosyasına proje URL’sini ve yalnızca tarayıcı için üretilmiş publishable anahtarı ekle. SMTP veya yönetici anahtarlarını GitHub'a, site koduna ya da sohbetlere yapıştırma.
+4. Kişisel akış, yorumları ve taslakları bu tarayıcıda tutar. Topluluk paylaşımları ile topluluktaki kaydedilenler ayrı özelliklerdir; yerel yedek dosyası hesabın sunucu verilerini içermez.
+
+## İlk okurları davet etmeden önce
+
+- [ ] [Supabase özel SMTP](https://supabase.com/docs/guides/auth/auth-smtp) ayarla. Varsayılan teslimat, proje ekibi dışındaki adreslere gitmez. [Resend entegrasyonu](https://supabase.com/partners/catalog/resend) bir seçenek; gönderici alan adını doğrulamak sitenin GitHub Pages adresini değiştirmez.
+- [ ] Proje ekibinde olmayan ve test amacıyla kullanmaya yetkili olduğun bir e-posta adresiyle kayıt ol. Gelen bağlantıyı aç; ana sayfa, ardından Hesabım ve kullanıcı adı seçimi çalışmalı. Hesabı elle onaylamak bu testin yerine geçmez.
+- [ ] Aynı adresle **Şifremi unuttum** akışını dene. E-postadaki bağlantı yeni şifre ekranını açmalı; yeni şifreyle tekrar giriş yapılabilmeli.
+- [ ] Android Chrome ve iPhone Safari'de küçük ekrandaki formu ve paylaşım bağlantısını kontrol et. Ana ekrana ekleme sonrasında uçak modunda kişisel akışa eriş; Topluluk ve Hesabım'dan dönüşü dene.
+- [ ] İki test hesabıyla topluluk gönderisi, yanıt, takip, cihazlar arası kaydedilenler ve engelleme davranışını kontrol et. [Rapor inceleme adımları](MODERATION.md).
+
+Test kaydında yalnızca cihaz/tarayıcı, tarih ve geçti/kaldı sonucu yeterli. Şifreleri ve tek kullanımlık doğrulama bağlantılarını kaydetme.
