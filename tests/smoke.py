@@ -35,6 +35,9 @@ with sync_playwright() as playwright:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base, wait_until="domcontentloaded")
     expect(page.get_by_role("heading", name="BetweenLines")).to_be_visible()
+    expect(page.locator("#personal-hero")).to_be_visible()
+    assert page.locator("#personal-hero").evaluate("(node) => getComputedStyle(node).backgroundImage").startswith("radial-gradient")
+    expect(page.locator("article .cover-plate").first).to_be_visible()
     page.get_by_role("button", name="Alıntı ekle").click()
     page.get_by_label("Kitap adı").fill("Gece Kütüphanesi")
     page.get_by_label("Yazar").fill("Test Yazarı")
@@ -191,6 +194,8 @@ with sync_playwright() as playwright:
 
     shared = community.new_page()
     shared.goto(base + "community.html")
+    assert shared.locator("#community-hero").evaluate("(node) => getComputedStyle(node).backgroundImage").startswith("radial-gradient")
+    expect(shared.locator("article .cover-plate").first).to_be_visible()
     share_button = shared.get_by_role("button", name="Topluluk alıntısını paylaş: Örnek kitabı")
     share_button.click()
     dialog = shared.get_by_role("dialog", name="Topluluk alıntısını paylaş")

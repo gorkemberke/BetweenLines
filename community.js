@@ -498,7 +498,12 @@ function cardFor(post, bookmarkState) {
   bookUrl.searchParams.set("ara", post.book.slice(0, 100));
   findBook.href = bookUrl.href;
   bookTitle.append(findBook);
-  book.append(bookTitle, node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
+  const cover = node("span", [...post.book.trim()][0]?.toLocaleUpperCase("tr") ?? "B");
+  cover.className = "book-stamp cover-plate";
+  cover.setAttribute("aria-hidden", "true");
+  const details = node("div", "");
+  details.append(bookTitle, node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
+  book.append(cover, details);
   const foil = node("div", "");
   foil.className = "foil-paper";
   const shine = node("span", "");
@@ -930,6 +935,8 @@ more.onclick = () => notificationView ? loadNotifications() : loadPosts();
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
+    document.querySelector("#community-hero").dataset.viewMode =
+      (searching || profileView || !feedRoute || route.has("akis")) ? "compact" : "feed";
     if (searching) {
       document.querySelector("#timeline-title").textContent = "Arama sonuçları";
       document.querySelector("#timeline-subtitle").textContent = "Toplulukta: " + searchText;

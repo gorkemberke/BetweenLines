@@ -49,7 +49,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 .brand-actions .community-link{background:#e8efe5;color:#203b31;border-color:#e8efe5;font-weight:700}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
-<link rel="stylesheet" href="reading.css?v=5">
+<link rel="stylesheet" href="reading.css?v=7">
 <script src="quote-image.js?v=1" defer></script>
 </head>
 <body class="reading">
@@ -67,7 +67,9 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <button type="button" data-view="new" class="nav-create" aria-pressed="false"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Alıntı ekle</button>
 </nav></div>
 <main>
-<section class="reading-intro"><span class="edition">Kişisel defter</span><h2 id="view-title">Okuma akışın</h2><p id="view-description">Altını çizdiğin satırlar ve sende bıraktıkları.</p></section>
+<section class="reading-intro editorial-hero" id="personal-hero" data-view-mode="feed">
+<div class="hero-copy"><span class="edition">BetweenLines · Kişisel Defter</span><h2 id="view-title">Okuma akışın</h2><p id="view-description">Altını çizdiğin satırlar ve sende bıraktıkları.</p></div>
+</section>
 <section id="shared-post" aria-label="Paylaşılan alıntı" hidden></section>
 <p id="offline-status" role="status" hidden>Çevrimdışısın. Bu cihazdaki alıntılarına erişebilirsin.</p>
 <p id="account-notice" role="status" hidden></p>
@@ -263,7 +265,7 @@ function quoteCard(post, showBook = true) {
     const row = element("div", "");
     row.className = "card-book";
     const stamp = element("span", [...post.book.trim()][0]?.toLocaleUpperCase("tr") ?? "B");
-    stamp.className = "book-stamp";
+    stamp.className = "book-stamp cover-plate";
     stamp.setAttribute("aria-hidden", "true");
     const meta = element("div", "");
     meta.append(element("h2", post.book), element("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
@@ -566,6 +568,7 @@ function render() {
     new:["Yeni bir satır","Bu alıntı kişisel akışına eklenir. Kendiliğinden paylaşılmaz."]
   };
   const [title, description] = editingPost ? ["Alıntıyı düzenle","Değişiklikler yalnızca kişisel akışını etkiler."] : headings[view];
+  document.querySelector("#personal-hero").dataset.viewMode = editingPost ? "new" : view;
   document.querySelector("#view-title").textContent = title;
   document.querySelector("#view-description").textContent = description;
   undoDelete.hidden = !state.lastDeleted || showCompose;
