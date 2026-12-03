@@ -131,7 +131,42 @@ document.querySelector("#cancel-report").onclick = () => reportDialog.close();
 
 const postDate = new Intl.DateTimeFormat("tr", {dateStyle:"medium", timeStyle:"short"});
 
-function bylineFor(post) {
+const sharePostDialog = document.querySelector("#share-post-dialog");
+const sharePostUrl = document.querySelector("#share-post-url");
+const sharePostStatus = document.querySelector("#share-post-status");
+
+function communityPostUrl(id) {
+  const url = new URL("community.html", location.href);
+  url.searchParams.set("gonderi", id);
+  return url.href;
+}
+
+function sharePostButton(post) {
+  const button = node("button", "Paylaş");
+  button.type = "button";
+  button.setAttribute("aria-label", "Topluluk alıntısını paylaş: " + post.book);
+  button.onclick = () => {
+    sharePostUrl.value = communityPostUrl(post.id);
+    sharePostStatus.textContent = "";
+    sharePostDialog.showModal();
+    sharePostUrl.focus();
+    sharePostUrl.select();
+  };
+  return button;
+}
+
+document.querySelector("#copy-post-url").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(sharePostUrl.value);
+    sharePostStatus.textContent = "Bağlantı kopyalandı.";
+  } catch {
+    sharePostUrl.focus();
+    sharePostUrl.select();
+    sharePostStatus.textContent = "Bağlantı seçildi. Kopyalayabilirsin.";
+  }
+};
+
+function bylineFor(post, linkToPost = false) {
   const byline = node("div", "");
   byline.className = "byline";
   const name = node(post.reader_id ? "a" : "strong", "@" + post.username);
@@ -141,7 +176,14 @@ function bylineFor(post) {
   if (Number.isFinite(date.getTime())) {
     const time = node("time", postDate.format(date));
     time.dateTime = date.toISOString();
-    byline.append(time);
+    if (linkToPost) {
+      const link = node("a", "");
+      link.className = "post-link";
+      link.href = communityPostUrl(post.id);
+      link.setAttribute("aria-label", "Alıntıyı aç: " + post.book);
+      link.append(time);
+      byline.append(link);
+    } else byline.append(time);
   }
   return byline;
 }
@@ -312,7 +354,7 @@ function cardFor(post, bookmarkState) {
   avatar.className = "avatar";
   avatar.setAttribute("aria-hidden", "true");
   const content = node("div", "");
-  const byline = bylineFor(post);
+  const byline = bylineFor(post, !singlePost);
   const book = node("div", "");
   book.className = "book-info";
   book.append(node("h2", post.book), node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
@@ -320,6 +362,7 @@ function cardFor(post, bookmarkState) {
   card.append(avatar, content);
   const actions = node("p", "");
   actions.className = "post-actions";
+  actions.append(sharePostButton(post));
   if (userId && bookmarkState) actions.append(bookmarkButton(post, bookmarkState.has(post.id)));
   if (userId && post.owner_id === userId) {
     const remove = node("button", "Topluluktan kaldır");

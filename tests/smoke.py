@@ -80,13 +80,17 @@ with sync_playwright() as playwright:
     community.route("https://cdn.jsdelivr.net/npm/@supabase/**", lambda route: route.fulfill(
         content_type="application/javascript", body="""
         window.supabase = {createClient() {
-          const query = {select:()=>query, eq:()=>query, order:()=>query,
+          const query = table => ({select(){return this;}, eq(){return this;}, order(){return this;},
             maybeSingle:async()=>({data:{username:"beta-reader"}}),
-            range:async()=>({data:[]}), insert:async entry=>{
+            range:async()=>({data:table === "community_posts" ? [{
+              id:"4c5788c9-a66e-4fcd-9b0c-f19124c2e34c", username:"beta-reader", book:"Örnek kitabı",
+              author:"Bir yazar", page:12, quote:"Örnek cümle", note:"Okur notu",
+              created_at:"2026-12-02T16:00:00Z"
+            }] : []}), in:async()=>({data:[]}), insert:async entry=>{
               sessionStorage.setItem("test-published", JSON.stringify(entry));
               return {error:null};
-            }};
-          return {from:()=>query, auth:{onAuthStateChange(callback) {
+            }});
+          return {from:query, auth:{onAuthStateChange(callback) {
             const user = sessionStorage.getItem("test-signed-in") ? {id:"test-account"} : null;
             callback("INITIAL_SESSION", user ? {user} : null);
           }}};
@@ -129,3 +133,20 @@ with sync_playwright() as playwright:
     public.get_by_role("link", name="Kişisel akış", exact=True).click()
     expect(private_card.get_by_text("Kişisel not")).to_be_visible()
     print("PASS: signed-out handoff, draft preview/discard, explicit publish with mocked backend, original stays private")
+
+    shared = community.new_page()
+    shared.goto(base + "community.html")
+    share_button = shared.get_by_role("button", name="Topluluk alıntısını paylaş: Örnek kitabı")
+    share_button.click()
+    dialog = shared.get_by_role("dialog", name="Topluluk alıntısını paylaş")
+    expect(dialog.get_by_label("Topluluk bağlantısı")).to_have_value(
+        base + "community.html?gonderi=4c5788c9-a66e-4fcd-9b0c-f19124c2e34c"
+    )
+    dialog.get_by_role("button", name="Bağlantıyı kopyala").click()
+    expect(dialog.locator("#share-post-status")).not_to_be_empty()
+    dialog.get_by_role("button", name="Kapat").click()
+    shared.get_by_role("link", name="Alıntıyı aç: Örnek kitabı").click()
+    expect(shared.get_by_role("heading", name="Alıntı", exact=True)).to_be_visible()
+    expect(shared.get_by_role("heading", name="Örnek kitabı")).to_be_visible()
+    expect(shared.get_by_text("Yanıtlamak için giriş yap")).to_be_visible()
+    print("PASS: public share preview, copy or fallback, direct link opens the thread while signed out")
