@@ -49,7 +49,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 .brand-actions .community-link{background:#e8efe5;color:#203b31;border-color:#e8efe5;font-weight:700}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
-<link rel="stylesheet" href="reading.css?v=7">
+<link rel="stylesheet" href="reading.css?v=8">
 <script src="quote-image.js?v=1" defer></script>
 </head>
 <body class="reading">
@@ -77,6 +77,18 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <p id="status" role="status"></p>
 <button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
 <section id="browse">
+<section class="reading-shelf" id="reading-shelf" aria-labelledby="shelf-title" hidden>
+<div class="shelf-head">
+<div><span class="edition">Kişisel koleksiyon</span><h2 id="shelf-title">Alıntı Rafı</h2><p>Bir cilt seç, içindeki satırları aç.</p></div>
+<button type="button" class="shelf-surprise" id="shelf-surprise"><span aria-hidden="true">✦</span> Rastgele aç</button>
+</div>
+<ul id="shelf-books" class="shelf-books" aria-label="Kitap ciltleri"></ul>
+<p id="shelf-more" class="shelf-more" hidden></p>
+</section>
+<section class="shelf-selection" id="shelf-selection" aria-labelledby="shelf-selection-title" hidden>
+<div><span class="edition">Raftan seçildi</span><h2 id="shelf-selection-title" tabindex="-1"></h2></div>
+<button type="button" id="clear-shelf-selection">Rafa dön</button>
+</section>
 <label id="search-label" for="search" hidden>Alıntı ara</label>
 <input type="search" id="search" hidden maxlength="160" placeholder="Kitap, yazar, alıntı veya not" aria-describedby="search-help">
 <p id="search-help" hidden role="status"></p>
@@ -145,6 +157,7 @@ try {
   if (Array.isArray(stored?.posts) && Array.isArray(stored?.saved)) state = stored;
 } catch {}
 let view = "feed";
+let selectedShelfBook = null;
 let editingPost = null;
 const posts = document.querySelector("#posts");
 const compose = document.querySelector("#compose");
@@ -547,10 +560,14 @@ function searchKey(value) {
   return bookKey(value).normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
 }
 
+function bookGroupId(post) {
+  return JSON.stringify([bookKey(post.book), bookKey(post.author)]);
+}
+
 function groupByBook(visible) {
   const groups = new Map();
   for (const post of visible) {
-    const key = JSON.stringify([bookKey(post.book), bookKey(post.author)]);
+    const key = bookGroupId(post);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(post);
   }
@@ -558,6 +575,85 @@ function groupByBook(visible) {
     bookOrder.compare(a.book, b.book) || bookOrder.compare(a.author, b.author)
   );
 }
+
+const shelf = document.querySelector("#reading-shelf");
+const shelfBooks = document.querySelector("#shelf-books");
+const shelfMore = document.querySelector("#shelf-more");
+const shelfSelection = document.querySelector("#shelf-selection");
+const shelfSelectionTitle = document.querySelector("#shelf-selection-title");
+const coverMarks = ["❦", "✧", "✺", "✷", "◇"];
+
+function coverIndex(post) {
+  if (post.id === "demo-1") return 0;
+  if (post.id === "demo-2") return 1;
+  return [...bookGroupId(post)].reduce((value, char) => (value * 31 + char.codePointAt(0)) >>> 0, 0) % coverMarks.length;
+}
+
+function openShelfBook(book) {
+  selectedShelfBook = {id:bookGroupId(book), title:book.book};
+  search.value = "";
+  view = "discover";
+  status.textContent = "";
+  render();
+  shelfSelectionTitle.focus();
+}
+
+function renderShelf(show) {
+  shelf.hidden = !show;
+  if (!show) return;
+  const groups = groupByBook(state.posts.filter(post => !post.sharedOnly));
+  shelf.hidden = !groups.length;
+  shelfBooks.replaceChildren();
+  const limit = view === "feed" ? 8 : 18;
+  for (const group of groups.slice(0,limit)) {
+    const book = group[0];
+    const wrapper = element("li", "");
+    const card = element("button", "");
+    card.type = "button";
+    card.className = "shelf-book";
+    const index = coverIndex(book);
+    card.dataset.cover = String(index);
+    card.setAttribute("aria-label", book.book + " kitabını aç · " + book.author + " · " + group.length + " alıntı");
+    const stamp = element("span", "BetweenLines");
+    stamp.className = "shelf-stamp";
+    const title = element("span", book.book);
+    title.className = "shelf-book-title";
+    const author = element("span", book.author);
+    author.className = "shelf-book-author";
+    const motif = element("span", coverMarks[index]);
+    motif.className = "shelf-motif";
+    motif.setAttribute("aria-hidden", "true");
+    const count = element("span", group.length + " alıntı");
+    count.className = "shelf-book-count";
+    card.append(stamp, title, author, motif, count);
+    card.onclick = () => openShelfBook(book);
+    wrapper.append(card);
+    shelfBooks.append(wrapper);
+  }
+  const end = element("li", "");
+  const add = element("button", "");
+  add.type = "button";
+  add.className = "shelf-new";
+  const symbol = element("span", "＋");
+  symbol.setAttribute("aria-hidden", "true");
+  add.append(symbol, element("strong", "Rafa alıntı ekle"));
+  add.onclick = () => document.querySelector('[data-view="new"]').click();
+  end.append(add);
+  shelfBooks.append(end);
+  shelfMore.hidden = groups.length <= limit;
+  shelfMore.textContent = groups.length > limit ? "Diğer kitaplarını Keşfet listesinden bulabilirsin." : "";
+  document.querySelector("#shelf-surprise").onclick = () => {
+    if (!groups.length) return;
+    openShelfBook(groups[Math.floor(Math.random() * groups.length)][0]);
+  };
+}
+
+document.querySelector("#clear-shelf-selection").onclick = () => {
+  selectedShelfBook = null;
+  render();
+  const firstBook = shelfBooks.querySelector("button");
+  (firstBook ?? search).focus();
+};
 
 function render() {
   const showCompose = view === "new" || editingPost !== null;
@@ -587,8 +683,13 @@ function render() {
   });
   const query = searchable ? searchKey(search.value) : "";
   const discovering = view === "discover";
+  const chosen = !showCompose && discovering ? selectedShelfBook : null;
+  renderShelf(!showCompose && (view === "feed" || (discovering && !query && !chosen)));
+  shelfSelection.hidden = !chosen;
+  if (chosen) shelfSelectionTitle.textContent = chosen.title + " · Açık cilt";
   const visible = state.posts.filter(post => {
     if (view === "saved" ? !state.saved.includes(post.id) : post.sharedOnly) return false;
+    if (chosen && bookGroupId(post) !== chosen.id) return false;
     return !query || [post.book, post.author, post.quote, post.note].some(value => searchKey(value).includes(query));
   });
   const searchHelp = document.querySelector("#search-help");
@@ -676,7 +777,8 @@ document.querySelectorAll("[data-view]").forEach(button => {
       editingPost = null;
       compose.reset();
     }
-    if (view !== button.dataset.view) search.value = "";
+    if (view !== button.dataset.view || selectedShelfBook) search.value = "";
+    selectedShelfBook = null;
     view = button.dataset.view;
     if (view === "new") restoreDraft();
     status.textContent = "";
@@ -685,7 +787,10 @@ document.querySelectorAll("[data-view]").forEach(button => {
     if (view === "discover") search.focus();
   };
 });
-search.oninput = render;
+search.oninput = () => {
+  selectedShelfBook = null;
+  render();
+};
 compose.onsubmit = event => {
   event.preventDefault();
   const formData = new FormData(compose);
