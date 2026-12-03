@@ -375,6 +375,12 @@ function cardFor(post, bookmarkState) {
   shine.className = "foil-shine";
   shine.setAttribute("aria-hidden", "true");
   foil.append(foilLabel(), node("blockquote", post.quote), shine);
+  foil.onclick = () => {
+    if (matchMedia("(hover: none) and (prefers-reduced-motion: no-preference)").matches) {
+      foil.classList.add("foil-tapped");
+    }
+  };
+  shine.addEventListener("animationend", () => foil.classList.remove("foil-tapped"));
   content.append(byline, book, foil, node("p", post.note));
   card.append(avatar, content);
   const actions = node("p", "");
