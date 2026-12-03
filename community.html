@@ -74,9 +74,9 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .notification{padding:.8rem 1.1rem;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .notification[data-unread]{background:#eef3e7}
 .notification small{display:block;margin-top:.2rem}
-#share-post-dialog,#report-dialog{width:min(26rem,calc(100% - 2rem));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:.8rem;padding:1.1rem}
-#share-post-dialog::backdrop,#report-dialog::backdrop{background:#1b3029aa}
-#share-post-dialog h2,#report-dialog h2{margin:0}
+#share-post-dialog,#report-dialog,#edit-post-dialog{width:min(26rem,calc(100% - 2rem));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:.8rem;padding:1.1rem}
+#share-post-dialog::backdrop,#report-dialog::backdrop,#edit-post-dialog::backdrop{background:#1b3029aa}
+#share-post-dialog h2,#report-dialog h2,#edit-post-dialog h2{margin:0}
 #report-dialog select{display:block;width:100%;font:inherit;padding:.5rem;background:white;color:var(--ink);border:1px solid #779285;border-radius:.4rem}
 #report-status:empty{display:none}
 #share-post-dialog form{margin-top:.75rem}
@@ -93,6 +93,10 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .book-info .book-search:hover{text-decoration-color:var(--clay)}
 #reader-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:.65rem 0 .45rem;color:var(--ink);line-height:1.52}
 #reader-genre{display:inline-block;border-radius:999px;background:#e3ece0;color:#203b31;padding:.22rem .62rem;font-size:.78rem;max-width:100%;overflow-wrap:anywhere}
+#edit-post-dialog{width:min(32rem,calc(100% - 1.25rem));max-height:calc(100dvh - 1.5rem)}
+#edit-post-status:empty{display:none}
+#edit-post-form .edit-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+.byline .edited-tag{font-size:.75rem;color:var(--muted)}
 </style>
 <link rel="stylesheet" href="reading.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
@@ -164,6 +168,19 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <p id="share-post-status" role="status"></p>
 <small>PNG’de okur notu ve yanıtlar yer almaz.</small>
 <form method="dialog"><button>Kapat</button></form>
+</dialog>
+<dialog id="edit-post-dialog" aria-labelledby="edit-post-title">
+<h2 id="edit-post-title">Gönderiyi düzenle</h2>
+<form id="edit-post-form">
+<p>Değişiklikler Topluluk’ta görünür. Bağlantı ve yanıtlar aynı kalır.</p>
+<label>Kitap adı<input name="book" required maxlength="120"></label>
+<label>Yazar<input name="author" required maxlength="100"></label>
+<label>Sayfa numarası (isteğe bağlı)<input name="page" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9"></label>
+<label>Alıntı<textarea name="quote" required maxlength="600"></textarea></label>
+<label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
+<p id="edit-post-status" role="status"></p>
+<div class="edit-actions"><button type="submit">Değişiklikleri kaydet</button><button type="button" id="cancel-post-edit">Vazgeç</button></div>
+</form>
 </dialog>
 <dialog id="report-dialog" aria-labelledby="report-title">
 <h2 id="report-title">İçeriği bildir</h2>

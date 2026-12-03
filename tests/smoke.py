@@ -170,8 +170,8 @@ with sync_playwright() as playwright:
     public.evaluate('sessionStorage.setItem("test-signed-in", "1")')
     public.get_by_role("link", name="Kişisel akış", exact=True).click()
     public.get_by_role("link", name="Topluluk paylaşım taslağına dön").click()
-    expect(public.get_by_label("Sayfa numarası")).to_have_value("42")
-    expect(public.get_by_label("Bu satırlar")).to_have_value("Kişisel not")
+    expect(public.locator("#publish-form").get_by_label("Sayfa numarası")).to_have_value("42")
+    expect(public.locator("#publish-form").get_by_label("Bu satırlar")).to_have_value("Kişisel not")
     expect(public.locator("#transfer-notice")).to_contain_text("henüz yayımlanmadı")
     assert public.evaluate('sessionStorage.getItem("test-published")') is None
     public.get_by_role("button", name="Taslağı kaldır").click()
@@ -180,7 +180,7 @@ with sync_playwright() as playwright:
     expect(private_card).to_be_visible()
 
     private_card.get_by_role("button", name="Toplulukta paylaş").click()
-    public.get_by_label("Bu satırlar").fill("Paylaşmak istediğim not")
+    public.locator("#publish-form").get_by_label("Bu satırlar").fill("Paylaşmak istediğim not")
     public.get_by_role("button", name="Herkese açık yayımla").click()
     public.wait_for_function('sessionStorage.getItem("test-published") !== null')
     assert public.evaluate('JSON.parse(sessionStorage.getItem("test-published")).note') == "Paylaşmak istediğim not"

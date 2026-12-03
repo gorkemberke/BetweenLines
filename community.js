@@ -8,7 +8,7 @@ const panel = document.querySelector("#publish-panel");
 const form = document.querySelector("#publish-form");
 const submit = form.querySelector("button");
 const more = document.querySelector("#more-posts");
-const columns = "id,username,book,author,page,quote,note,created_at,reader_id";
+const columns = "id,username,book,author,page,quote,note,created_at,reader_id,edited_at";
 const route = new URLSearchParams(location.search);
 const readerId = route.get("okur");
 const profileView = readerId !== null;
@@ -380,6 +380,93 @@ function foilLabel() {
   return label;
 }
 
+const editDialog = document.querySelector("#edit-post-dialog");
+const editForm = document.querySelector("#edit-post-form");
+const editStatus = document.querySelector("#edit-post-status");
+const editSave = editForm.querySelector("button[type=submit]");
+const editCancel = document.querySelector("#cancel-post-edit");
+const editFields = ["book", "author", "page", "quote", "note"];
+let editing = null;
+
+function closePostEdit() {
+  editing = null;
+  editForm.reset();
+  editStatus.textContent = "";
+  editSave.disabled = false;
+  editCancel.disabled = false;
+  if (editDialog.open) editDialog.close();
+}
+editCancel.onclick = closePostEdit;
+editDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  if (!editSave.disabled) closePostEdit();
+});
+
+function editPostButton(post) {
+  const button = node("button", "Düzenle");
+  button.type = "button";
+  button.setAttribute("aria-label", "Gönderiyi düzenle: " + post.book);
+  button.onclick = () => {
+    if (!userId || userId !== post.owner_id || editDialog.open) return;
+    editing = {id:post.id, owner:userId, editedAt:post.edited_at ?? null};
+    for (const key of editFields) editForm.elements[key].value = post[key] ?? "";
+    editStatus.textContent = "";
+    editDialog.showModal();
+    editForm.elements.book.focus();
+  };
+  return button;
+}
+
+editForm.onsubmit = async event => {
+  event.preventDefault();
+  const current = editing;
+  if (!current || editSave.disabled || userId !== current.owner) return;
+  const values = Object.fromEntries(editFields.map(field => [field, editForm.elements[field].value.trim()]));
+  for (const key of editFields) {
+    if (key !== "page" && !values[key]) {
+      editStatus.textContent = "Kitap adı, yazar, alıntı ve not alanlarını doldur.";
+      editForm.elements[key].focus();
+      return;
+    }
+  }
+  if (values.page && !/^[1-9][0-9]{0,8}$/.test(values.page)) {
+    editStatus.textContent = "Geçerli bir sayfa numarası gir.";
+    editForm.elements.page.focus();
+    return;
+  }
+  values.page = values.page ? Number(values.page) : null;
+  editSave.disabled = true;
+  editCancel.disabled = true;
+  editStatus.textContent = "Kaydediliyor.";
+  try {
+    let query = client.from("community_posts").update(values)
+      .eq("id", current.id).eq("owner_id", current.owner);
+    query = current.editedAt ? query.eq("edited_at", current.editedAt) : query.is("edited_at", null);
+    const {data, error} = await query.select("id").maybeSingle();
+    if (editing !== current || userId !== current.owner) return;
+    if (error) throw error;
+    if (!data) {
+      editStatus.textContent = "Gönderi başka bir yerde değiştirilmiş veya silinmiş olabilir. Yazdıklarını kopyalayıp gönderiyi yeniden aç.";
+      return;
+    }
+    closePostEdit();
+    const refreshed = await loadPosts(true);
+    if (userId !== current.owner) return;
+    status.textContent = refreshed === false
+      ? "Gönderi kaydedildi, ancak akış yenilenemedi. Sayfayı yenile."
+      : (status.textContent && searching ? status.textContent + " " : "") + "Gönderi güncellendi.";
+    status.tabIndex = -1;
+    status.focus();
+  } catch {
+    if (editing === current) editStatus.textContent = "Değişiklikler kaydedilemedi. Tekrar dene.";
+  } finally {
+    if (editing === current) {
+      editSave.disabled = false;
+      editCancel.disabled = false;
+    }
+  }
+};
+
 function cardFor(post, bookmarkState) {
   const card = node("article", "");
   card.className = "foil-card";
@@ -392,6 +479,16 @@ function cardFor(post, bookmarkState) {
   avatar.setAttribute("aria-hidden", "true");
   const content = node("div", "");
   const byline = bylineFor(post, !singlePost);
+  if (post.edited_at) {
+    const date = new Date(post.edited_at);
+    if (Number.isFinite(date.getTime())) {
+      const edited = node("time", "Düzenlendi");
+      edited.className = "edited-tag";
+      edited.dateTime = date.toISOString();
+      edited.title = "Son düzenleme: " + postDate.format(date);
+      byline.append(edited);
+    }
+  }
   const book = node("div", "");
   book.className = "book-info";
   const bookTitle = node("h2", "");
@@ -421,6 +518,7 @@ function cardFor(post, bookmarkState) {
   actions.append(sharePostButton(post));
   if (userId && bookmarkState) actions.append(bookmarkButton(post, bookmarkState.has(post.id)));
   if (userId && post.owner_id === userId) {
+    actions.append(editPostButton(post));
     const remove = node("button", "Topluluktan kaldır");
     remove.type = "button";
     remove.onclick = async () => {
@@ -490,8 +588,10 @@ async function loadPosts(reset = false) {
       ? "Bu okur henüz alıntı yayımlamadı."
       : followingView ? "Takip ettiğin okurlardan henüz alıntı yok."
       : "Henüz toplulukta yayımlanmış alıntı yok.";
+    return true;
   } catch {
     if (request === revision) status.textContent = "Topluluk akışı yüklenemedi. Sayfayı yenileyip tekrar dene.";
+    return false;
   } finally {
     if (request === revision) more.disabled = false;
   }
@@ -723,6 +823,7 @@ async function sessionChanged(session) {
   const id = session?.user?.id ?? null;
   if (id === userId) return;
   userId = id;
+  closePostEdit();
   reportTarget = null;
   if (reportDialog.open) reportDialog.close();
   username = null;

@@ -2,7 +2,7 @@
 
 ## Yeni bir Supabase projesi kurarken
 
-1. `supabase/migrations/` içindeki SQL dosyalarını `001`'den `011`'e kadar numara sırasıyla bir kez uygula. Çalışan projede uygulanmış dosyaları tekrar çalıştırma.
+1. `supabase/migrations/` içindeki SQL dosyalarını `001`'den `012`'ye kadar numara sırasıyla bir kez uygula. Çalışan projede uygulanmış dosyaları tekrar çalıştırma.
 2. Authentication → URL Configuration'da Site URL olarak `https://gorkemberke.github.io/BetweenLines/` kullan. Redirect URLs listesine `https://gorkemberke.github.io/BetweenLines/account.html` ekle. E-posta doğrulaması açık kalmalı.
 3. `account-config.js` dosyasına proje URL’sini ve yalnızca tarayıcı için üretilmiş publishable anahtarı ekle. SMTP veya yönetici anahtarlarını GitHub'a, site koduna ya da sohbetlere yapıştırma.
 4. Kişisel akış, yorumları ve taslakları bu tarayıcıda tutar. Topluluk paylaşımları ile topluluktaki kaydedilenler ayrı özelliklerdir; yerel yedek dosyası hesabın sunucu verilerini içermez.
@@ -14,6 +14,10 @@ Mevcut projede yalnızca `010_private_reader_profile.sql` dosyasını bir kez uy
 ## Okur biyografisi
 
 Çalışan projeye `011_reader_bio.sql` dosyasını, önceki değişiklikler uygulandıktan sonra çalıştır. İsteğe bağlı biyografi ve favori tür herkese açık okur kartına eklenir. Mevcut profiller bu iki alanı boş olarak alır; e-posta ve takip listeleri herkese açık olmaz.
+
+## Topluluk gönderisini düzenleme
+
+Çalışan projeye `012_edit_community_posts.sql` dosyasını, önceki değişiklikler uygulandıktan sonra çalıştır. Gönderi sahibi içerik alanlarını güncelleyebilir. Gönderinin kimliği, sahibi, ilk yayın tarihi, yanıtları ve kaydedilenler aynı kalır.
 
 ## İlk okurları davet etmeden önce
 
