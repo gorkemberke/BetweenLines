@@ -305,7 +305,7 @@ with sync_playwright() as playwright:
     long_page.locator("article").filter(has_text="An Owl in the Library").get_by_role("button", name="Paylaş", exact=True).click()
     with long_page.expect_download() as long_png:
         long_page.get_by_role("button", name="Kartı PNG indir").click()
-    assert check_png(long_png.value) > 1350
+    assert check_png(long_png.value) == 1350
     painted = " ".join(long_page.evaluate("window.paintedText"))
     assert painted.count("界") == 590 and "SON SATIR" in painted and "NEVER EXPORT THIS" not in painted
     print("PASS: PNG export offline and online, notes omitted, long quote retained, valid dimensions")

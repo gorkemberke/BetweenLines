@@ -144,11 +144,13 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #edition-hint{margin:.42rem .25rem .16rem;color:#4e5749;font-size:.76rem;line-height:1.38}
 .reading #featured-empty-link{margin:.35rem .85rem 1rem;padding:.32rem .7rem;display:inline-flex;align-items:center;min-height:44px;border:1px solid #bd9f6d;border-radius:.52rem;background:#fffbf0;text-decoration:none;font-size:.84rem;font-weight:700}
 @media(max-width:42rem){.feed-editions{margin:.46rem .45rem .5rem}}
+.quote-export-format{display:block;margin:.58rem 0 .66rem;color:#344f40;font-weight:700;font-size:.84rem}
+.quote-export-format select{display:block;margin-top:.22rem;width:100%;min-height:44px;padding:.34rem .57rem;border:1px solid #a98d61;border-radius:.48rem;background:#fbf2dd;color:#254235;font:inherit}
 </style>
 <link rel="stylesheet" href="reading.css?v=9">
 <link rel="stylesheet" href="portrait.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
-<script src="quote-image.js?v=1" defer></script>
+<script src="quote-image.js?v=2" defer></script>
 <script type="module" src="community.js?v=6"></script>
 </head>
 <body class="reading">
@@ -236,6 +238,9 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <h2 id="share-post-title">Topluluk alıntısını paylaş</h2>
 <p>Bağlantı, herkese açık topluluk alıntısını ve yanıtlarını açar.</p>
 <label>Topluluk bağlantısı<input id="share-post-url" type="url" readonly></label>
+<label class="quote-export-format" hidden>PNG boyutu
+<select><option value="feed">Gönderi · 4:5</option><option value="story">Hikâye · 9:16</option></select>
+</label>
 <div class="community-share-actions"><button type="button" id="copy-post-url">Bağlantıyı kopyala</button>
 <button type="button" id="download-community-quote" hidden>Kartı PNG indir</button></div>
 <p id="share-post-status" role="status"></p>

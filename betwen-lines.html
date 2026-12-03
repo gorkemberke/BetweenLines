@@ -48,10 +48,12 @@ dialog form{padding:0;border:0;background:none;margin:0}
 @media(max-width:680px){.brand{flex-wrap:wrap}.brand-actions{justify-content:flex-start}}
 .brand-actions .community-link{background:#e8efe5;color:#203b31;border-color:#e8efe5;font-weight:700}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
+.quote-export-format{display:block;margin:.58rem 0 .66rem;color:#344f40;font-weight:700;font-size:.84rem}
+.quote-export-format select{display:block;margin-top:.22rem;width:100%;min-height:44px;padding:.34rem .57rem;border:1px solid #a98d61;border-radius:.48rem;background:#fbf2dd;color:#254235;font:inherit}
 </style>
 <link rel="stylesheet" href="reading.css?v=9">
 <link rel="stylesheet" href="compose.css?v=1">
-<script src="quote-image.js?v=1" defer></script>
+<script src="quote-image.js?v=2" defer></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar">
@@ -157,6 +159,9 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <h2 id="share-title">Alıntıyı paylaş</h2>
 <p>Bu bağlantıyı açan kişi alıntıyı ve notunu görebilir.</p>
 <label>Paylaşım bağlantısı<input id="share-url" type="url" readonly></label>
+<label class="quote-export-format" hidden>PNG boyutu
+<select><option value="feed">Gönderi · 4:5</option><option value="story">Hikâye · 9:16</option></select>
+</label>
 <div class="actions">
 <button type="button" id="copy-link">Bağlantıyı kopyala</button>
 <button type="button" id="download-quote" hidden>Kartı PNG indir</button>
