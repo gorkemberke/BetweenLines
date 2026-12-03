@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="tr">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#203b31">
+<meta name="theme-color" content="#142d25">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -48,18 +49,25 @@ dialog form{padding:0;border:0;background:none;margin:0}
 .brand-actions .community-link{background:#e8efe5;color:#203b31;border-color:#e8efe5;font-weight:700}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
-<header>
-<div class="brand"><h1>BetweenLines</h1><div class="brand-actions"><a class="community-link" href="community.html">Topluluk</a><a href="account.html">Hesabım</a><button type="button" id="backup-open">Yedekleme</button></div></div>
-<p>Altını çizdiğin satırlar ve sende bıraktıkları.</p>
-</header>
-<main>
-<section id="shared-post" aria-label="Paylaşılan alıntı" hidden></section>
+<link rel="stylesheet" href="reading.css?v=3">
+</head>
+<body class="reading">
+<header class="shell-head"><div class="shell-bar">
+<h1 class="wordmark"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</h1>
+<div class="shell-links"><a class="header-primary" href="community.html">Topluluk</a><a href="account.html">Hesabım</a><button type="button" id="backup-open" aria-label="Yedekleme"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v10m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span class="backup-label">Yedekleme</span></button></div>
+</div></header>
+<div class="reading-layout">
+<div class="left-rail">
+<p class="edition rail-caption">Kişisel alan</p>
 <nav class="app-nav" aria-label="Görünümler">
-<button type="button" data-view="feed" aria-pressed="true"><span aria-hidden="true">☰</span>Akış</button>
-<button type="button" data-view="discover" aria-pressed="false"><span aria-hidden="true">⌕</span>Keşfet</button>
-<button type="button" data-view="saved" aria-pressed="false"><span aria-hidden="true">♡</span>Kaydedilenler</button>
-<button type="button" data-view="new" aria-pressed="false"><span aria-hidden="true">＋</span>Alıntı ekle</button>
-</nav>
+<button type="button" data-view="feed" aria-pressed="true"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Akış</button>
+<button type="button" data-view="discover" aria-pressed="false"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg>Keşfet</button>
+<button type="button" data-view="saved" aria-pressed="false"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Kaydedilenler</button>
+<button type="button" data-view="new" class="nav-create" aria-pressed="false"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Alıntı ekle</button>
+</nav></div>
+<main>
+<section class="reading-intro"><span class="edition">Kişisel defter</span><h2 id="view-title">Okuma akışın</h2><p id="view-description">Altını çizdiğin satırlar ve sende bıraktıkları.</p></section>
+<section id="shared-post" aria-label="Paylaşılan alıntı" hidden></section>
 <p id="offline-status" role="status" hidden>Çevrimdışısın. Bu cihazdaki alıntılarına erişebilirsin.</p>
 <p id="account-notice" role="status" hidden></p>
 <p id="community-draft-link" hidden><a href="community.html?taslak=1">Topluluk paylaşım taslağına dön</a></p>
@@ -86,6 +94,21 @@ dialog form{padding:0;border:0;background:none;margin:0}
 </div>
 </form>
 </main>
+<aside class="reading-aside" aria-label="Okuma köşesi">
+<section class="edition-panel"><svg class="book-art" viewBox="0 0 260 145" aria-hidden="true">
+<rect width="260" height="145" fill="#e6dfc9"/><circle cx="202" cy="34" r="46" fill="#e8bc83"/>
+<path d="M0 118 260 99v46H0Z" fill="#cfc5a9"/>
+<path d="M30 108h195" stroke="#323f32" stroke-width="2"/>
+<path d="M35 65h29v43H35z" fill="#9a502f"/><path d="M43 74h13m-13 6h13" stroke="#f6e2bb" stroke-width="1.6"/>
+<path d="m70 44 27 3-7 61H63z" fill="#244e40"/><path d="m78 52 10 1m-11 6 10 1" stroke="#f6e2bb" stroke-width="1.6"/>
+<path d="M94 58h19v50H94z" fill="#ac7938"/><path d="M99 66h9" stroke="#fae5b9" stroke-width="1.6"/>
+<path d="M113 31c14 0 31 3 43 13 13-13 32-15 49-12v66c-20-1-36 4-49 12-13-9-25-14-43-14Z" fill="#234437"/>
+<path d="M116 26c14 0 28 5 40 14 13-10 30-14 45-13v66c-19 0-32 4-45 12-13-9-25-14-40-14Z" fill="#fff9e9"/>
+<path d="M156 40v64m-34-62 24 8m-24 3 24 8m-24 3 24 8m20-22 24-8m-24 19 24-8m-24 19 24-8" fill="none" stroke="#b29d75" stroke-width="1.6"/>
+<path d="m179 31 8-2v51l-4-3-4 5Z" fill="#a25433"/>
+</svg>
+<div class="edition-copy"><span class="edition">Okuma köşesi</span><h2>İyi bir satır yerini bulur.</h2><p>Bu notlar senin. Paylaşmak istediklerini Topluluk’a taşıyabilirsin.</p><a href="community.html">Okurların akışını aç →</a></div></section></aside>
+</div>
 <dialog id="share-dialog" aria-labelledby="share-title">
 <h2 id="share-title">Alıntıyı paylaş</h2>
 <p>Bu bağlantıyı açan kişi alıntıyı ve notunu görebilir.</p>
@@ -220,9 +243,21 @@ function prepareCommunityDraft(post) {
 
 function quoteCard(post, showBook = true) {
   const card = element("article", "");
-  if (showBook) card.append(element("h2", post.book), element("small", post.author));
-  if (post.page) card.append(element("small", "Sayfa " + post.page));
-  card.append(element("blockquote", post.quote), element("p", post.note));
+  card.className = "hl-card";
+  if (showBook) {
+    const row = element("div", "");
+    row.className = "card-book";
+    const stamp = element("span", [...post.book.trim()][0]?.toLocaleUpperCase("tr") ?? "B");
+    stamp.className = "book-stamp";
+    stamp.setAttribute("aria-hidden", "true");
+    const meta = element("div", "");
+    meta.append(element("h2", post.book), element("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
+    row.append(stamp, meta);
+    card.append(row);
+  } else if (post.page) card.append(element("small", "Sayfa " + post.page));
+  const note = element("p", post.note);
+  note.className = "card-note";
+  card.append(element("blockquote", post.quote), note);
   return card;
 }
 
@@ -494,6 +529,15 @@ function groupByBook(visible) {
 
 function render() {
   const showCompose = view === "new" || editingPost !== null;
+  const headings = {
+    feed:["Okuma akışın","Altını çizdiğin satırlar ve sende bıraktıkları."],
+    discover:["Keşfet","Defterindeki kitapları, yazarları ve alıntıları bul."],
+    saved:["Kaydedilenler","Tekrar uğramak istediğin kişisel alıntılar."],
+    new:["Yeni bir satır","Bu alıntı kişisel akışına eklenir. Kendiliğinden paylaşılmaz."]
+  };
+  const [title, description] = editingPost ? ["Alıntıyı düzenle","Değişiklikler yalnızca kişisel akışını etkiler."] : headings[view];
+  document.querySelector("#view-title").textContent = title;
+  document.querySelector("#view-description").textContent = description;
   undoDelete.hidden = !state.lastDeleted || showCompose;
   document.querySelector("#browse").hidden = showCompose;
   compose.hidden = !showCompose;
@@ -523,7 +567,11 @@ function render() {
       discover:"Aramana uygun kitap bulunamadı.",
       feed:"Henüz akışta alıntı yok."
     };
-    if (message[view]) posts.append(element("p", message[view]));
+    if (message[view]) {
+      const empty = element("p", message[view]);
+      empty.className = "empty-state";
+      posts.append(empty);
+    }
   }
   if (discovering) {
     for (const group of groupByBook(visible)) {
@@ -671,4 +719,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+</body>
 </html>

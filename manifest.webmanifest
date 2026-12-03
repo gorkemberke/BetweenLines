@@ -6,8 +6,8 @@
   "start_url": "./betwen-lines.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f2e9",
-  "theme_color": "#203b31",
+  "background_color": "#f3efe6",
+  "theme_color": "#142d25",
   "icons": [
     {
       "src": "icons/icon-192.png",

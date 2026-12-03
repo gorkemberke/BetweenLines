@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#203b31">
+<meta name="theme-color" content="#142d25">
 <title>Topluluk · BetweenLines</title>
 <style>
 :root{font:16px/1.5 system-ui;color:#26392f;background:#f2efe6;--paper:#fffdf7;--ink:#243d31;--muted:#55685a;--line:#deded0;--green:#295645}
@@ -83,21 +83,23 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #share-post-status:empty{display:none}
 .blocked-reader{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 </style>
+<link rel="stylesheet" href="reading.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script type="module" src="community.js"></script>
 </head>
-<body>
-<header class="site-head"><div class="site-head-inner"><a href="betwen-lines.html">BetweenLines</a><a href="community.html?akis=bildirim" id="notifications-nav">Bildirimler</a></div></header>
-<div class="layout">
+<body class="reading">
+<header class="shell-head"><div class="shell-bar"><a class="wordmark" href="betwen-lines.html"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</a><div class="shell-links"><a href="community.html?akis=bildirim" id="notifications-nav">Bildirimler</a></div></div></header>
+<div class="reading-layout">
+<div class="left-rail"><p class="edition rail-caption">Okur ağı</p>
 <nav class="timeline-nav" aria-label="BetweenLines">
-<a href="community.html" aria-current="page">Topluluk</a>
-<a href="community.html?akis=takip" id="following-nav">Takip Ettiklerim</a>
-<a href="community.html?akis=kayit" id="bookmarks-nav">Kaydedilenler</a>
-<a href="betwen-lines.html">Kişisel akış</a>
-<a href="account.html">Hesabım</a>
-</nav>
-<main>
-<div class="timeline-head"><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p></div>
+<a href="community.html" aria-current="page"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v11H9l-5 4v-4H3z"/><path d="M7 10h10m-10 3h6"/></svg>Topluluk</a>
+<a href="community.html?akis=takip" id="following-nav"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2m3-11v7m-3-3.5h6"/></svg>Takip Ettiklerim</a>
+<a href="community.html?akis=kayit" id="bookmarks-nav"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Kaydedilenler</a>
+<a href="betwen-lines.html"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Kişisel akış</a>
+<a href="account.html"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>Hesabım</a>
+</nav></div>
+<main class="community-feed">
+<div class="timeline-head"><span class="edition">Okur ağı</span><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">En yeni alıntılar</p></div>
 <div class="profile-actions"><button type="button" id="mark-read" hidden>Tümünü okundu işaretle</button><button type="button" id="follow-reader" aria-pressed="false" hidden>Takip et</button><button type="button" id="block-reader" aria-pressed="false" hidden>Engelle</button><span id="follow-status" role="status"></span></div>
 <p id="community-status" role="status">Akış yükleniyor.</p>
 <p id="publish-access" hidden><span id="publish-message"></span> <a href="account.html" id="account-link">Hesabım</a></p>
@@ -118,6 +120,20 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <section id="community-posts" aria-label="Topluluk alıntıları"></section>
 <button type="button" id="more-posts" hidden>Daha fazla göster</button>
 </main>
+<aside class="reading-aside" aria-label="Okuma köşesi">
+<section class="edition-panel"><svg class="book-art" viewBox="0 0 260 145" aria-hidden="true">
+<rect width="260" height="145" fill="#e6dfc9"/><circle cx="202" cy="34" r="46" fill="#e8bc83"/>
+<path d="M0 118 260 99v46H0Z" fill="#cfc5a9"/>
+<path d="M30 108h195" stroke="#323f32" stroke-width="2"/>
+<path d="M35 65h29v43H35z" fill="#9a502f"/><path d="M43 74h13m-13 6h13" stroke="#f6e2bb" stroke-width="1.6"/>
+<path d="m70 44 27 3-7 61H63z" fill="#244e40"/><path d="m78 52 10 1m-11 6 10 1" stroke="#f6e2bb" stroke-width="1.6"/>
+<path d="M94 58h19v50H94z" fill="#ac7938"/><path d="M99 66h9" stroke="#fae5b9" stroke-width="1.6"/>
+<path d="M113 31c14 0 31 3 43 13 13-13 32-15 49-12v66c-20-1-36 4-49 12-13-9-25-14-43-14Z" fill="#234437"/>
+<path d="M116 26c14 0 28 5 40 14 13-10 30-14 45-13v66c-19 0-32 4-45 12-13-9-25-14-40-14Z" fill="#fff9e9"/>
+<path d="M156 40v64m-34-62 24 8m-24 3 24 8m-24 3 24 8m20-22 24-8m-24 19 24-8m-24 19 24-8" fill="none" stroke="#b29d75" stroke-width="1.6"/>
+<path d="m179 31 8-2v51l-4-3-4 5Z" fill="#a25433"/>
+</svg>
+<div class="edition-copy"><span class="edition">Okuma köşesi</span><h2>Her okur başka bir satır görür.</h2><p>Bir alıntıyı aç, notunu oku, istersen sohbetine katıl.</p><a href="betwen-lines.html">Defterini aç →</a></div></section></aside>
 </div>
 <dialog id="share-post-dialog" aria-labelledby="share-post-title">
 <h2 id="share-post-title">Topluluk alıntısını paylaş</h2>
