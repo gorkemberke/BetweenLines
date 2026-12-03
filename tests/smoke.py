@@ -150,3 +150,11 @@ with sync_playwright() as playwright:
     expect(shared.get_by_role("heading", name="Örnek kitabı")).to_be_visible()
     expect(shared.get_by_text("Yanıtlamak için giriş yap")).to_be_visible()
     print("PASS: public share preview, copy or fallback, direct link opens the thread while signed out")
+    foil = shared.locator(".foil-card")
+    expect(foil.get_by_text("Okur baskısı", exact=True)).to_be_visible()
+    assert foil.locator(".foil-shine").evaluate("(node) => getComputedStyle(node).animationName") == "foil-sweep"
+    shared.emulate_media(reduced_motion="reduce")
+    assert foil.locator(".foil-shine").evaluate("(node) => getComputedStyle(node).animationName") == "none"
+    expect(foil.get_by_role("heading", name="Örnek kitabı")).to_be_visible()
+    expect(foil.get_by_role("button", name="Topluluk alıntısını paylaş: Örnek kitabı")).to_be_visible()
+    print("PASS: foil by default, no sweep with reduced motion, reading and sharing unaffected")

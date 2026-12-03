@@ -348,8 +348,19 @@ function bookmarkButton(post, initiallySaved) {
   return button;
 }
 
+function foilLabel() {
+  const label = node("p", "Okur baskısı");
+  label.className = "foil-label";
+  return label;
+}
+
 function cardFor(post, bookmarkState) {
   const card = node("article", "");
+  card.className = "foil-card";
+  // Same finish for every reader; the tint is decorative and doesn't track popularity.
+  const tint = parseInt(String(post.id).slice(-2), 16);
+  card.dataset.tint = ["gold", "sage", "rose"][(Number.isFinite(tint) ? tint : 0) % 3];
+  if (singlePost) card.classList.add("foil-featured");
   const avatar = node("span", post.username.slice(0, 2).toUpperCase());
   avatar.className = "avatar";
   avatar.setAttribute("aria-hidden", "true");
@@ -358,7 +369,13 @@ function cardFor(post, bookmarkState) {
   const book = node("div", "");
   book.className = "book-info";
   book.append(node("h2", post.book), node("small", post.author + (post.page ? " · Sayfa " + post.page : "")));
-  content.append(byline, book, node("blockquote", post.quote), node("p", post.note));
+  const foil = node("div", "");
+  foil.className = "foil-paper";
+  const shine = node("span", "");
+  shine.className = "foil-shine";
+  shine.setAttribute("aria-hidden", "true");
+  foil.append(foilLabel(), node("blockquote", post.quote), shine);
+  content.append(byline, book, foil, node("p", post.note));
   card.append(avatar, content);
   const actions = node("p", "");
   actions.className = "post-actions";
