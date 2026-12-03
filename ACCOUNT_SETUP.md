@@ -21,7 +21,7 @@ Mevcut projede yalnızca `010_private_reader_profile.sql` dosyasını bir kez uy
 
 ## Topluluk beğenileri
 
-Önce `013_community_post_likes.sql` dosyasını çalışan veritabanına bir kez uygula ve ardından beğeni arayüzünü yayımla. Her gönderideki toplam sayı herkese açıktır; tek tek beğenen hesaplar herkese açılmaz. Kullanıcı kendi beğenisini ekleyebilir veya geri alabilir. Eski veritabanına bağlanan ön yüz, beğeni kontrolünü gizleyip gönderileri göstermeye devam eder.
+Önce `013_community_post_likes.sql` dosyasını çalışan veritabanına bir kez uygula ve ardından beğeni arayüzünü yayımla. Her gönderideki toplam sayı herkese açıktır; tek tek beğenen hesaplar herkese açılmaz. Kullanıcı kendi beğenisini ekleyebilir, geri alabilir ve yalnızca kendi Beğendiklerim listesine erişebilir. Eski veritabanına bağlanan ön yüz, beğeni kontrolünü gizleyip gönderileri göstermeye devam eder.
 
 Yayın kontrolü: Bir test hesabıyla beğen, sayfayı yenile ve kalbin dolu kaldığını doğrula. Ayrı bir oturumda aynı toplamı gör, ilk hesapta beğeniyi geri al ve toplamın düşmesini kontrol et.
 

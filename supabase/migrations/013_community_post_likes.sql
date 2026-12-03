@@ -10,9 +10,10 @@ grant select (like_count) on public.community_posts to anon, authenticated;
 create table public.community_post_likes (
   post_id uuid not null references public.community_posts (id) on delete cascade,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  liked_at timestamptz not null default now(),
   primary key (post_id, user_id)
 );
-create index community_post_likes_user_idx on public.community_post_likes (user_id, post_id);
+create index community_post_likes_recent_idx on public.community_post_likes (user_id, liked_at desc, post_id desc);
 alter table public.community_post_likes enable row level security;
 revoke all on public.community_post_likes from public, anon, authenticated;
 grant select, delete on public.community_post_likes to authenticated;

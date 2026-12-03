@@ -17,6 +17,10 @@ const singlePost = !profileView && postId !== null;
 const feedRoute = !profileView && !singlePost;
 const followingView = feedRoute && route.get("akis") === "takip";
 const savedView = feedRoute && route.get("akis") === "kayit";
+const likedView = feedRoute && route.get("akis") === "begeni";
+const privateCollection = savedView || likedView;
+const likedEmpty = document.querySelector("#liked-empty");
+const likedEmptyText = "Henüz bir alıntı beğenmedin. Bir gönderiye kalp bıraktığında burada görünecek.";
 const notificationView = feedRoute && route.get("akis") === "bildirim";
 const blocksView = feedRoute && route.get("akis") === "engellenen";
 const transferRoute = feedRoute && !route.has("akis") && route.get("taslak") === "1";
@@ -535,6 +539,25 @@ function likeControl(post, like) {
       like.count = latest?.count ?? null;
       like.active = latest?.active ?? next;
       paint();
+      if (likedView && !like.active) {
+        const card = control.closest("article");
+        const focusWasInside = card.contains(document.activeElement);
+        const sibling = card.nextElementSibling ?? card.previousElementSibling;
+        card.remove();
+        position = Math.max(0, position - 1);
+        if (more.disabled) {
+          // A page request may have used the previous offset. Reset it rather than skipping a post.
+          await loadPosts(true);
+        } else {
+          likedEmpty.hidden = Boolean(posts.childElementCount) || !more.hidden;
+          status.textContent = likedEmpty.hidden ? "Beğeni kaldırıldı." : likedEmptyText;
+        }
+        if (focusWasInside && userId === viewer) {
+          const fallback = !likedEmpty.hidden ? likedEmpty : document.querySelector("#collection-liked");
+          (sibling?.isConnected && sibling.querySelector(".post-like:not(span)") || fallback).focus();
+        }
+        return;
+      }
       if (!latest) status.textContent = "Beğeni güncellendi; toplam sayı şu anda yüklenemedi.";
     } catch {
       if (userId === viewer && control.isConnected) status.textContent = "Beğeni güncellenemedi. Tekrar dene.";
@@ -636,20 +659,33 @@ async function loadPosts(reset = false) {
   more.disabled = true;
   if (searching) status.textContent = "Alıntılar aranıyor.";
   try {
-    const source = savedView ? client.rpc("saved_community_feed")
-      : followingView ? client.rpc("following_feed")
-      : client.from("community_posts");
-    let query = source.select(userId ? columns + ",owner_id" : columns);
-    if (profileView) query = query.eq("reader_id", readerId);
-    if (singlePost) query = query.eq("id", postId);
-    // Only letters, marks and digits from the query enter this raw filter.
-    // The surrounding star wildcards are added by the app, not supplied by the reader.
-    if (searching) query = query.or(`book.ilike.*${searchPattern}*,author.ilike.*${searchPattern}*`);
-    const {data, error} = await query
-      .order("created_at", {ascending:false}).order("id", {ascending:false})
-      .range(start, start + pageSize - 1);
+    let data;
+    if (likedView) {
+      // The likes table can only return the signed-in reader's rows. The inner join
+      // applies the existing post visibility rules before sorting and paginating.
+      if (!userId) return false;
+      const result = await client.from("community_post_likes")
+        .select("post_id,community_posts!inner(" + columns + ",owner_id)")
+        .eq("user_id", userId)
+        .order("liked_at", {ascending:false}).order("post_id", {ascending:false})
+        .range(start, start + pageSize - 1);
+      if (result.error) throw result.error;
+      data = result.data.map(row => row.community_posts);
+    } else {
+      const source = savedView ? client.rpc("saved_community_feed")
+        : followingView ? client.rpc("following_feed")
+        : client.from("community_posts");
+      let query = source.select(userId ? columns + ",owner_id" : columns);
+      if (profileView) query = query.eq("reader_id", readerId);
+      if (singlePost) query = query.eq("id", postId);
+      // Only letters, marks and digits from the query enter this raw filter.
+      if (searching) query = query.or(`book.ilike.*${searchPattern}*,author.ilike.*${searchPattern}*`);
+      const result = await query.order("created_at", {ascending:false}).order("id", {ascending:false})
+        .range(start, start + pageSize - 1);
+      if (result.error) throw result.error;
+      data = result.data;
+    }
     if (request !== revision) return;
-    if (error) throw error;
     const likesRequest = readLikes(data, userId);
     let bookmarkState = savedView ? new Set(data.map(post => post.id)) : null;
     let bookmarkReadError = false;
@@ -669,7 +705,8 @@ async function loadPosts(reset = false) {
     for (const post of data) posts.append(cardFor(post, bookmarkState, likes.get(post.id)));
     position = start + data.length;
     more.hidden = data.length < pageSize;
-    status.textContent = bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."
+    likedEmpty.hidden = !likedView || Boolean(posts.childElementCount) || !more.hidden;
+    status.textContent = !likedEmpty.hidden ? likedEmptyText : bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."
       : position ? (searching ? (more.hidden ? position + " alıntı bulundu." : position + " alıntı gösteriliyor.") : "")
       : searching ? "Bu kitap veya yazar için alıntı bulunamadı." : singlePost ? "Bu alıntı bulunamadı." : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
       ? "Bu okur henüz alıntı yayımlamadı."
@@ -677,7 +714,11 @@ async function loadPosts(reset = false) {
       : "Henüz toplulukta yayımlanmış alıntı yok.";
     return true;
   } catch {
-    if (request === revision) status.textContent = "Topluluk akışı yüklenemedi. Sayfayı yenileyip tekrar dene.";
+    if (request === revision) {
+      likedEmpty.hidden = true;
+      status.textContent = likedView ? "Beğendiklerin yüklenemedi. Sayfayı yenileyip tekrar dene."
+        : "Topluluk akışı yüklenemedi. Sayfayı yenileyip tekrar dene.";
+    }
     return false;
   } finally {
     if (request === revision) more.disabled = false;
@@ -934,6 +975,7 @@ async function sessionChanged(session) {
   followStatus.textContent = "";
   form.reset();
   markRead.hidden = !notificationView || !id;
+  likedEmpty.hidden = true;
   if (blocksView && id) {
     void loadBlocks();
     return;
@@ -947,13 +989,14 @@ async function sessionChanged(session) {
     if (!visible || userId !== id) return;
   }
   if (!id) {
-    if (!followingView && !savedView && !notificationView && !blocksView) void loadPosts(true);
+    if (!followingView && !privateCollection && !notificationView && !blocksView) void loadPosts(true);
     else status.textContent = "";
     if (searching) return;
     access.hidden = false;
     accessMessage.textContent = blocksView ? "Engellenen okurlarını görmek için giriş yap."
       : notificationView ? "Bildirimlerini görmek için giriş yap."
       : profileView ? "Bu okuru takip etmek için giriş yap."
+      : likedView ? "Beğendiğin alıntıları görmek için giriş yap."
       : savedView ? "Hesabına kaydettiğin alıntıları görmek için giriş yap."
       : followingView ? "Takip ettiklerinin akışını görmek için giriş yap."
       : transferDraft ? "Taslağını yayımlamak için giriş yap. Girişten sonra kişisel akıştan taslağa dönebilirsin."
@@ -965,8 +1008,8 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = searching || profileView || singlePost || followingView || savedView || !username;
-    access.hidden = searching || Boolean(username) || followingView || savedView;
+    panel.hidden = searching || profileView || singlePost || followingView || privateCollection || !username;
+    access.hidden = searching || Boolean(username) || followingView || privateCollection;
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
       : transferDraft ? "Önce kullanıcı adını kaydet, ardından kişisel akıştan taslağa dön."
@@ -1042,14 +1085,18 @@ window.addEventListener("DOMContentLoaded", async () => {
         return;
       }
     }
-    if (followingView || savedView) {
-      const title = savedView ? "Kaydedilenler" : "Takip Ettiklerim";
+    if (followingView || privateCollection) {
+      const title = likedView ? "Beğendiklerim" : savedView ? "Kaydedilenler" : "Takip Ettiklerim";
       document.querySelector("#timeline-title").textContent = title;
-      document.querySelector("#timeline-subtitle").textContent = savedView
+      document.querySelector("#timeline-subtitle").textContent = likedView ? "Kalp bıraktığın alıntılar, en yeniden başlayarak." : savedView
         ? "Hesabına kaydettiğin topluluk alıntıları"
         : "Takip ettiğin okurların en yeni alıntıları";
       document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");
-      document.querySelector(savedView ? "#bookmarks-nav" : "#following-nav").setAttribute("aria-current", "page");
+      document.querySelector(privateCollection ? "#bookmarks-nav" : "#following-nav").setAttribute("aria-current", "page");
+      if (privateCollection) {
+        document.querySelector("#collection-switch").hidden = false;
+        document.querySelector(likedView ? "#collection-liked" : "#collection-saved").setAttribute("aria-current", "page");
+      }
       document.title = title + " · BetweenLines";
     }
     if (profileView) {

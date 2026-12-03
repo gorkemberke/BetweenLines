@@ -51,6 +51,9 @@ assert.deepEqual(await rows("delete from public.community_post_likes where user_
 await like();
 assert.equal(await count(), 2);
 assert.deepEqual(await rows("select user_id from public.community_post_likes"), [{user_id:ids.second}]);
+const collection = () => rows(`select p.id from public.community_post_likes l join public.community_posts p on p.id=l.post_id
+  where l.user_id=auth.uid() order by l.liked_at desc, l.post_id desc`);
+assert.deepEqual(await collection(), [{id:ids.post}]);
 await db.query("delete from public.community_post_likes where post_id=$1 and user_id=$2", [ids.post,ids.second]);
 assert.equal(await count(), 1);
 assert.deepEqual(await rows("select edited_at from public.community_posts where id=$1", [ids.post]), [{edited_at:null}]);
@@ -59,9 +62,12 @@ await login(ids.author);
 await assert.rejects(db.query("update public.community_posts set like_count=999 where id=$1", [ids.post]), {code:"42501"});
 const publicIds = (await rows("select public_id from public.profiles where id=$1", [ids.author]))[0];
 await login(ids.second);
+await like();
 await db.query("insert into public.reader_blocks(blocker_id,reader_id) values ($1,$2)", [ids.second,publicIds.public_id]);
 assert.equal(await count(), undefined);
+assert.deepEqual(await collection(), []);
 await assert.rejects(like, {code:"42501"});
+await db.query("delete from public.community_post_likes where post_id=$1 and user_id=$2", [ids.post,ids.second]);
 
 await login(null,"anon");
 assert.equal(await count(), 1);
