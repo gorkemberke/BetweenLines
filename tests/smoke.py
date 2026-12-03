@@ -1,12 +1,35 @@
 """Browser smoke test: python tests/smoke.py [base URL]; requires Playwright + Chromium."""
 import os
 import sys
+import struct
+from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 base = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8124/app/").rstrip("/") + "/"
+def check_png(download):
+    header = Path(download.path()).read_bytes()[:24]
+    assert header.startswith(b"\x89PNG\r\n\x1a\n")
+    width, height = struct.unpack(">II", header[16:24])
+    assert width == 1080 and height >= 1350, (width, height)
+    assert download.suggested_filename.endswith(".png")
+    return height
+
+
+def record_canvas(context):
+    context.add_init_script("""(() => {
+      window.paintedText = [];
+      const fill = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+        window.paintedText.push(String(text));
+        return fill.call(this, text, ...args);
+      };
+    })()""")
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    record_canvas(context)
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -74,6 +97,14 @@ with sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Şu an çevrimdışısın")).to_be_visible()
     page.get_by_role("link", name="Kişisel akışa dön").click()
     expect(card.get_by_text("Okur baskısı", exact=True)).to_be_visible()
+    card.get_by_role("button", name="Paylaş", exact=True).click()
+    with page.expect_download() as offline_png:
+        page.get_by_role("button", name="Kartı PNG indir").click()
+    assert check_png(offline_png.value) == 1350
+    painted = " ".join(page.evaluate("window.paintedText"))
+    assert all(value in painted for value in ("Gece Kütüphanesi", "Test Yazarı", "Bir ışık kaldı."))
+    assert "Unutma dedi." not in painted
+    page.get_by_role("button", name="Kapat", exact=True).click()
     assert card.locator(".foil-paper").evaluate("(node) => getComputedStyle(node).backgroundImage").startswith("linear-gradient")
     page.get_by_role("link", name="Hesabım").click()
     expect(page.get_by_role("heading", name="Şu an çevrimdışısın")).to_be_visible()
@@ -89,6 +120,7 @@ with sync_playwright() as playwright:
 
     # The public publish button is exercised against a fake backend only.
     community = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+    record_canvas(community)
     community.route("https://cdn.jsdelivr.net/npm/@supabase/**", lambda route: route.fulfill(
         content_type="application/javascript", body="""
         window.supabase = {createClient() {
@@ -167,6 +199,11 @@ with sync_playwright() as playwright:
     )
     dialog.get_by_role("button", name="Bağlantıyı kopyala").click()
     expect(dialog.locator("#share-post-status")).not_to_be_empty()
+    with shared.expect_download() as public_png:
+        dialog.get_by_role("button", name="Kartı PNG indir").click()
+    check_png(public_png.value)
+    painted = " ".join(shared.evaluate("window.paintedText"))
+    assert "Örnek cümle" in painted and "Okur notu" not in painted and "beta-reader" not in painted
     dialog.get_by_role("button", name="Kapat").click()
     shared.get_by_role("link", name="Alıntıyı aç: Örnek kitabı").click()
     expect(shared.get_by_role("heading", name="Alıntı", exact=True)).to_be_visible()
@@ -206,3 +243,20 @@ with sync_playwright() as playwright:
     expect(discovery.get_by_role("heading", name="Topluluk", exact=True)).to_be_visible()
     expect(field).to_have_value("")
     print("PASS: anonymous search by title/author, punctuation, persistent URL, pagination, no results, and reset")
+
+    long_page = context.new_page()
+    long_page.goto(base, wait_until="domcontentloaded")
+    long_page.get_by_role("button", name="Alıntı ekle").click()
+    long_page.get_by_label("Kitap adı").fill("An Owl in the Library")
+    long_page.get_by_label("Yazar").fill("Test author")
+    long_quote = ("界" * 590) + " SON SATIR"
+    long_page.get_by_label("Alıntı", exact=True).fill(long_quote)
+    long_page.get_by_label("Bu satırlar").fill("NEVER EXPORT THIS")
+    long_page.get_by_role("button", name="Akışa ekle").click()
+    long_page.locator("article").filter(has_text="An Owl in the Library").get_by_role("button", name="Paylaş", exact=True).click()
+    with long_page.expect_download() as long_png:
+        long_page.get_by_role("button", name="Kartı PNG indir").click()
+    assert check_png(long_png.value) > 1350
+    painted = " ".join(long_page.evaluate("window.paintedText"))
+    assert painted.count("界") == 590 and "SON SATIR" in painted and "NEVER EXPORT THIS" not in painted
+    print("PASS: PNG export offline and online, notes omitted, long quote retained, valid dimensions")

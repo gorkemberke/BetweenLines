@@ -81,6 +81,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #report-status:empty{display:none}
 #share-post-dialog form{margin-top:.75rem}
 #share-post-status:empty{display:none}
+.community-share-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.35rem}
 .blocked-reader{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 #community-search{border-bottom:1px solid var(--line);padding:.65rem 1rem .78rem;background:#f9f7ef}
 #community-search label{font-size:.81rem;font-weight:700;margin:0 0 .32rem;color:var(--ink)}
@@ -93,6 +94,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="reading.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
+<script src="quote-image.js?v=1" defer></script>
 <script type="module" src="community.js"></script>
 </head>
 <body class="reading">
@@ -155,8 +157,10 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <h2 id="share-post-title">Topluluk alıntısını paylaş</h2>
 <p>Bağlantı, herkese açık topluluk alıntısını ve yanıtlarını açar.</p>
 <label>Topluluk bağlantısı<input id="share-post-url" type="url" readonly></label>
-<button type="button" id="copy-post-url">Bağlantıyı kopyala</button>
+<div class="community-share-actions"><button type="button" id="copy-post-url">Bağlantıyı kopyala</button>
+<button type="button" id="download-community-quote" hidden>Kartı PNG indir</button></div>
 <p id="share-post-status" role="status"></p>
+<small>PNG’de okur notu ve yanıtlar yer almaz.</small>
 <form method="dialog"><button>Kapat</button></form>
 </dialog>
 <dialog id="report-dialog" aria-labelledby="report-title">

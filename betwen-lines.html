@@ -50,6 +50,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
 <link rel="stylesheet" href="reading.css?v=5">
+<script src="quote-image.js?v=1" defer></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar">
@@ -116,9 +117,11 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <label>Paylaşım bağlantısı<input id="share-url" type="url" readonly></label>
 <div class="actions">
 <button type="button" id="copy-link">Bağlantıyı kopyala</button>
+<button type="button" id="download-quote" hidden>Kartı PNG indir</button>
 <form method="dialog"><button>Kapat</button></form>
 </div>
 <p id="copy-status" role="status"></p>
+<small>PNG’de kişisel notun ve yorumların yer almaz.</small>
 </dialog>
 <dialog id="backup-dialog" aria-labelledby="backup-title">
 <h2 id="backup-title">Yedekleme</h2>
@@ -199,8 +202,16 @@ discardDraft.onclick = () => {
 const shareDialog = document.querySelector("#share-dialog");
 const shareUrl = document.querySelector("#share-url");
 const copyStatus = document.querySelector("#copy-status");
+const downloadQuote = document.querySelector("#download-quote");
+let imagePost = null;
+window.addEventListener("DOMContentLoaded", () => {
+  if (!window.BetweenLinesImage) return;
+  downloadQuote.hidden = false;
+  window.BetweenLinesImage.bind(downloadQuote, copyStatus, () => imagePost);
+});
 
 function share(post) {
+  imagePost = post;
   const payload = Object.fromEntries(Object.keys(fields).map(name => [name, post[name]]));
   if (post.page) payload.page = post.page;
   const url = new URL("betwen-lines.html", location.href);

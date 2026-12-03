@@ -152,6 +152,13 @@ const postDate = new Intl.DateTimeFormat("tr", {dateStyle:"medium", timeStyle:"s
 const sharePostDialog = document.querySelector("#share-post-dialog");
 const sharePostUrl = document.querySelector("#share-post-url");
 const sharePostStatus = document.querySelector("#share-post-status");
+const downloadCommunityQuote = document.querySelector("#download-community-quote");
+let imagePost = null;
+window.addEventListener("DOMContentLoaded", () => {
+  if (!window.BetweenLinesImage) return;
+  downloadCommunityQuote.hidden = false;
+  window.BetweenLinesImage.bind(downloadCommunityQuote, sharePostStatus, () => imagePost);
+});
 
 function communityPostUrl(id) {
   const url = new URL("community.html", location.href);
@@ -164,6 +171,7 @@ function sharePostButton(post) {
   button.type = "button";
   button.setAttribute("aria-label", "Topluluk alıntısını paylaş: " + post.book);
   button.onclick = () => {
+    imagePost = post;
     sharePostUrl.value = communityPostUrl(post.id);
     sharePostStatus.textContent = "";
     sharePostDialog.showModal();
