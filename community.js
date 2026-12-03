@@ -218,10 +218,50 @@ function bylineFor(post, linkToPost = false) {
   return byline;
 }
 
-function repliesFor(postId) {
-  const details = node("details", "");
+const replyNumber = new Intl.NumberFormat("tr-TR");
+const countOrNull = value => value != null && Number.isSafeInteger(Number(value)) && Number(value) >= 0
+  ? Number(value) : null;
+
+async function readReplyCounts(entries) {
+  if (!entries.length) return new Map();
+  try {
+    const {data, error} = await client.rpc("community_reply_counts", {post_ids:entries.map(post => post.id)});
+    return !error && Array.isArray(data)
+      ? new Map(data.map(row => [row.post_id, countOrNull(row.reply_count)]))
+      : new Map();
+  } catch {
+    return new Map();
+  }
+}
+
+function repliesFor(post, initialCount) {
+  const postId = post.id;
+  const details = node("section", "");
   details.className = "replies";
-  const summary = node("summary", "Yanıtlar");
+  details.id = "conversation-" + postId;
+  details.hidden = true;
+  const toggle = node("button", "");
+  toggle.id = "replies-toggle-" + postId;
+  toggle.type = "button";
+  toggle.className = "post-reply-toggle";
+  toggle.setAttribute("aria-controls", details.id);
+  toggle.setAttribute("aria-expanded", "false");
+  details.setAttribute("aria-labelledby", toggle.id);
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("focusable", "false");
+  const path = document.createElementNS(icon.namespaceURI, "path");
+  path.setAttribute("d", "M4 5h16v12H9l-5 4zM8 9h8m-8 4h5");
+  icon.append(path);
+  const labelText = node("span", "");
+  toggle.append(icon, labelText);
+
+  function paintCount(value) {
+    labelText.textContent = value === null ? "Yanıtlar" : replyNumber.format(value) + " yanıt";
+    toggle.setAttribute("aria-label", labelText.textContent + ": " + post.book);
+  }
+  paintCount(countOrNull(initialCount));
   const message = node("p", "");
   message.setAttribute("role", "status");
   const list = node("div", "");
@@ -233,13 +273,17 @@ function repliesFor(postId) {
   const input = node("textarea", "");
   input.required = true;
   input.maxLength = 400;
+  input.placeholder = "Bu alıntı sana ne düşündürdü?";
   label.append(input);
   const send = node("button", "Yanıtla");
   send.type = "submit";
   replyForm.append(label, send);
   const signIn = node("a", "Yanıtlamak için giriş yap");
-  signIn.href = "account.html";
-  details.append(summary, message, list, older, replyForm, signIn);
+  signIn.href = "account.html?profil=1";
+  replyForm.hidden = !username;
+  signIn.hidden = Boolean(username);
+  signIn.textContent = userId ? "Yanıtlamak için kullanıcı adı seç" : "Yanıtlamak için giriş yap";
+  details.append(replyForm, signIn, message, list, older);
   let loaded = false;
   let loading = false;
   let position = 0;
@@ -280,12 +324,15 @@ function repliesFor(postId) {
     message.textContent = "Yanıtlar yükleniyor.";
     try {
       const columns = "id,username,body,created_at,reader_id" + (userId ? ",owner_id" : "");
-      const {data, error} = await client.from("community_replies").select(columns).eq("post_id", postId)
+      const {data, error, count} = await client.from("community_replies").select(columns, reset ? {count:"exact"} : undefined).eq("post_id", postId)
         .order("created_at", {ascending:false}).order("id", {ascending:false})
         .range(start, start + pageSize - 1);
       if (request !== requestId) return;
       if (error) throw error;
-      if (reset) list.replaceChildren();
+      if (reset) {
+        list.replaceChildren();
+        if (countOrNull(count) !== null) paintCount(countOrNull(count));
+      }
       for (const reply of data) list.append(replyCard(reply));
       position = start + data.length;
       older.hidden = data.length < pageSize;
@@ -295,7 +342,7 @@ function repliesFor(postId) {
       if (request === requestId) {
         message.textContent = success
           ? success + " Yanıt listesi yüklenemedi."
-          : "Yanıtlar yüklenemedi. Tekrar açmayı dene.";
+          : "Yanıtlar yüklenemedi. Kapatıp tekrar açmayı dene.";
       }
     } finally {
       if (request === requestId) {
@@ -306,13 +353,12 @@ function repliesFor(postId) {
   }
 
   older.onclick = () => load(false);
-  details.ontoggle = () => {
-    if (!details.open) return;
-    replyForm.hidden = !username;
-    signIn.hidden = Boolean(username);
-    signIn.textContent = userId ? "Yanıtlamak için kullanıcı adı seç" : "Yanıtlamak için giriş yap";
-    if (!loaded && !loading) void load(true);
-  };
+  function open(expanded) {
+    details.hidden = !expanded;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    if (expanded && !loaded && !loading) void load(true);
+  }
+  toggle.onclick = () => open(details.hidden);
 
   replyForm.onsubmit = async event => {
     event.preventDefault();
@@ -337,7 +383,8 @@ function repliesFor(postId) {
       send.disabled = false;
     }
   };
-  return details;
+  if (singlePost) open(true);
+  return {toggle, details};
 }
 
 function bookmarkButton(post, initiallySaved) {
@@ -569,7 +616,7 @@ function likeControl(post, like) {
   return control;
 }
 
-function cardFor(post, bookmarkState, like) {
+function cardFor(post, bookmarkState, like, replyCount) {
   const card = node("article", "");
   card.className = "foil-card";
   // Same finish for every reader; the tint is decorative and doesn't track popularity.
@@ -623,7 +670,8 @@ function cardFor(post, bookmarkState, like) {
   const actions = node("p", "");
   actions.className = "post-actions";
   if (like) actions.append(likeControl(post, like));
-  actions.append(sharePostButton(post));
+  const replies = repliesFor(post, replyCount);
+  actions.append(replies.toggle, sharePostButton(post));
   if (userId && bookmarkState) actions.append(bookmarkButton(post, bookmarkState.has(post.id)));
   if (userId && post.owner_id === userId) {
     actions.append(editPostButton(post));
@@ -647,9 +695,7 @@ function cardFor(post, bookmarkState, like) {
     actions.append(reportButton("post", post.id));
   }
   if (actions.childElementCount) content.append(actions);
-  const replies = repliesFor(post.id);
-  if (singlePost) replies.open = true;
-  content.append(replies);
+  content.append(replies.details);
   return card;
 }
 
@@ -687,6 +733,7 @@ async function loadPosts(reset = false) {
     }
     if (request !== revision) return;
     const likesRequest = readLikes(data, userId);
+    const countsRequest = readReplyCounts(data);
     let bookmarkState = savedView ? new Set(data.map(post => post.id)) : null;
     let bookmarkReadError = false;
     if (userId && !savedView && data.length) {
@@ -699,10 +746,10 @@ async function loadPosts(reset = false) {
         bookmarkReadError = true;
       }
     }
-    const likes = await likesRequest;
+    const [likes, counts] = await Promise.all([likesRequest, countsRequest]);
     if (request !== revision) return;
     if (reset) posts.replaceChildren();
-    for (const post of data) posts.append(cardFor(post, bookmarkState, likes.get(post.id)));
+    for (const post of data) posts.append(cardFor(post, bookmarkState, likes.get(post.id), counts.get(post.id)));
     position = start + data.length;
     more.hidden = data.length < pageSize;
     likedEmpty.hidden = !likedView || Boolean(posts.childElementCount) || !more.hidden;
