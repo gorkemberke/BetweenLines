@@ -354,3 +354,42 @@ body.reading{
 .shelf-new span{
  display:grid;place-items:center;width:1.65rem;height:1.65rem;border:1px solid #b29560;border-radius:50%;font-size:1.13rem;
 }
+
+/* Book folio: a reading workspace built from the open volume. */
+.shelf-selection.book-folio{
+ display:block;isolation:isolate;position:relative;margin:.72rem 0 .88rem;padding:.78rem .92rem .85rem;overflow:hidden;
+ border:1px solid #a19267;border-radius:.88rem;
+ background:repeating-linear-gradient(135deg,transparent 0 9px,#bea06b10 10px,transparent 11px 17px),
+ radial-gradient(ellipse at 88% 19%,#fdf5d8,transparent 61%),#eee2c7;
+ box-shadow:0 9px 20px #50382220;
+}
+.folio-top{display:flex;align-items:center;justify-content:space-between;gap:.55rem;border-bottom:1px solid #b7945a5e;padding-bottom:.55rem}
+.folio-top span{font-size:.7rem;color:#624c2b;text-align:right}
+.book-folio .folio-top button{background:transparent;border-color:#9c875a;min-height:40px}
+.folio-main{display:grid;grid-template-columns:8rem minmax(0,1fr);align-items:center;gap:1rem;padding:.8rem 0}
+.reading .shelf-book.folio-cover{height:auto;width:100%;min-height:10.35rem;pointer-events:none;padding:.65rem .52rem .6rem .69rem}
+.folio-description{min-width:0}
+.book-folio .folio-description .edition{margin:0 0 .4rem}
+.book-folio .folio-description h2{font:700 clamp(1.45rem,5vw,2.65rem)/1.04 var(--serif);letter-spacing:-.045em;color:#20392d}
+#folio-author{margin:.28rem 0 .54rem;color:#4d5849;font-size:.9rem;overflow-wrap:anywhere}
+.folio-stats{display:flex;flex-wrap:wrap;gap:.38rem;list-style:none;padding:0;margin:0}
+.folio-stats li{background:#fbf4e5;border:1px solid #d9c9a9;border-radius:.46rem;padding:.24rem .42rem}
+.folio-stats strong{font-size:.8rem;margin-right:.22rem;color:#294937}
+.folio-stats span{font-size:.68rem;color:#4b5647}
+.folio-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.43rem;border-top:1px solid #b7945a5e;padding-top:.65rem}
+.folio-actions button,.folio-actions a{display:inline-flex;align-items:center;min-height:44px;border:1px solid #315a47;border-radius:.55rem;padding:.32rem .65rem;font-size:.77rem;text-decoration:none;font-weight:700}
+.folio-actions button{background:#244a3c;color:white}
+.folio-actions a{background:#f5eddb;color:#315a47;border-color:#ac986b}
+.folio-actions .folio-sort{display:flex;align-items:center;gap:.35rem;margin:0 0 0 auto;font-size:.72rem;color:#4d5849}
+.folio-sort label{margin:0}
+.folio-actions select{font:inherit;min-height:40px;padding:.22rem;border:1px solid #ac986b;border-radius:.45rem;background:var(--paper);color:var(--ink)}
+@media(max-width:680px){
+ .shelf-selection.book-folio{padding:.55rem .6rem .65rem}
+ .folio-main{grid-template-columns:5.75rem minmax(0,1fr);gap:.65rem;padding:.62rem 0}
+ .reading .shelf-book.folio-cover{min-height:8.2rem;padding:.51rem .36rem .38rem .45rem}
+ .book-folio .folio-cover .shelf-stamp{font-size:.45rem;margin-bottom:.31rem}
+ .book-folio .folio-cover .shelf-book-title{font-size:.8rem}
+ .folio-stats{gap:.24rem}
+ .folio-stats li{padding:.15rem .29rem}
+ .folio-actions .folio-sort{margin-left:0}
+}

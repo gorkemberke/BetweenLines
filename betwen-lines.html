@@ -49,7 +49,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 .brand-actions .community-link{background:#e8efe5;color:#203b31;border-color:#e8efe5;font-weight:700}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
-<link rel="stylesheet" href="reading.css?v=8">
+<link rel="stylesheet" href="reading.css?v=9">
 <script src="quote-image.js?v=1" defer></script>
 </head>
 <body class="reading">
@@ -85,9 +85,26 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <ul id="shelf-books" class="shelf-books" aria-label="Kitap ciltleri"></ul>
 <p id="shelf-more" class="shelf-more" hidden></p>
 </section>
-<section class="shelf-selection" id="shelf-selection" aria-labelledby="shelf-selection-title" hidden>
-<div><span class="edition">Raftan seçildi</span><h2 id="shelf-selection-title" tabindex="-1"></h2></div>
-<button type="button" id="clear-shelf-selection">Rafa dön</button>
+<section class="shelf-selection book-folio" id="shelf-selection" aria-labelledby="shelf-selection-title" hidden>
+<div class="folio-top">
+<button type="button" id="clear-shelf-selection">← Rafa dön</button>
+<span>Bu cihazdaki kitap</span>
+</div>
+<div class="folio-main">
+<div id="folio-cover" class="shelf-book folio-cover" aria-hidden="true"></div>
+<div class="folio-description"><span class="edition">Kitap dosyası</span>
+<h2 id="shelf-selection-title" tabindex="-1"></h2>
+<p id="folio-author"></p>
+<ul id="folio-stats" class="folio-stats"></ul>
+</div>
+</div>
+<div class="folio-actions">
+<button type="button" id="add-book-quote">Bu kitaba alıntı ekle</button>
+<a id="folio-community-link">Topluluk’ta bu kitabı ara →</a>
+<div class="folio-sort" id="folio-sort-wrap"><label for="folio-sort">Sıralama</label>
+<select id="folio-sort"><option value="recent">En yeni önce</option><option value="page">Sayfa sırası</option></select>
+</div>
+</div>
 </section>
 <label id="search-label" for="search" hidden>Alıntı ara</label>
 <input type="search" id="search" hidden maxlength="160" placeholder="Kitap, yazar, alıntı veya not" aria-describedby="search-help">
@@ -590,13 +607,73 @@ function coverIndex(post) {
 }
 
 function openShelfBook(book) {
-  selectedShelfBook = {id:bookGroupId(book), title:book.book};
+  selectedShelfBook = {id:bookGroupId(book), book:book.book, author:book.author, cover:coverIndex(book)};
+  document.querySelector("#folio-sort").value = "recent";
   search.value = "";
   view = "discover";
   status.textContent = "";
   render();
   shelfSelectionTitle.focus();
 }
+
+function fillCover(card, book, index, count) {
+  card.dataset.cover = String(index);
+  const stamp = element("span", "BetweenLines");
+  stamp.className = "shelf-stamp";
+  const title = element("span", book.book);
+  title.className = "shelf-book-title";
+  const author = element("span", book.author);
+  author.className = "shelf-book-author";
+  const motif = element("span", coverMarks[index]);
+  motif.className = "shelf-motif";
+  motif.setAttribute("aria-hidden", "true");
+  const number = element("span", count + " alıntı");
+  number.className = "shelf-book-count";
+  card.replaceChildren(stamp, title, author, motif, number);
+}
+
+function renderFolio(chosen, visible) {
+  shelfSelection.hidden = !chosen;
+  if (!chosen) return;
+  shelfSelectionTitle.textContent = chosen.book;
+  document.querySelector("#folio-author").textContent = chosen.author;
+  fillCover(document.querySelector("#folio-cover"), chosen, chosen.cover, visible.length);
+  const stats = document.querySelector("#folio-stats");
+  stats.replaceChildren();
+  const saved = new Set(state.saved);
+  const pages = new Set(visible.filter(post => post.page).map(post => post.page)).size;
+  for (const [count, label] of [
+    [visible.length,"alıntı"], [visible.filter(post => saved.has(post.id)).length,"kaydedilen"], [pages,"not alınan sayfa"]
+  ]) {
+    const unit = element("li", "");
+    unit.append(element("strong", count), document.createTextNode(" "), element("span", label));
+    stats.append(unit);
+  }
+  const url = new URL("community.html", location.href);
+  url.searchParams.set("ara", chosen.book.slice(0, 100));
+  document.querySelector("#folio-community-link").href = url.href;
+  document.querySelector("#folio-sort-wrap").hidden = visible.length < 2;
+}
+
+document.querySelector("#add-book-quote").onclick = () => {
+  const chosen = selectedShelfBook;
+  if (!chosen) return;
+  const occupied = Object.values(draft).some(value => value.trim());
+  const inSameBook = (!draft.book?.trim() || bookKey(draft.book) === bookKey(chosen.book))
+    && (!draft.author?.trim() || bookKey(draft.author) === bookKey(chosen.author));
+  // Use the requested book only when this won't replace anyone's existing draft.
+  document.querySelector('[data-view="new"]').click();
+  if (occupied && (!inSameBook || (!draft.book?.trim() && !draft.author?.trim()))) {
+    status.textContent = "Mevcut taslağın açık. Önce onu tamamla veya sil; yazdıklarını değiştirmedim.";
+    return;
+  }
+  compose.elements.book.value = chosen.book;
+  compose.elements.author.value = chosen.author;
+  writeDraft();
+  compose.elements.quote.focus();
+};
+
+document.querySelector("#folio-sort").onchange = render;
 
 function renderShelf(show) {
   shelf.hidden = !show;
@@ -612,20 +689,8 @@ function renderShelf(show) {
     card.type = "button";
     card.className = "shelf-book";
     const index = coverIndex(book);
-    card.dataset.cover = String(index);
     card.setAttribute("aria-label", book.book + " kitabını aç · " + book.author + " · " + group.length + " alıntı");
-    const stamp = element("span", "BetweenLines");
-    stamp.className = "shelf-stamp";
-    const title = element("span", book.book);
-    title.className = "shelf-book-title";
-    const author = element("span", book.author);
-    author.className = "shelf-book-author";
-    const motif = element("span", coverMarks[index]);
-    motif.className = "shelf-motif";
-    motif.setAttribute("aria-hidden", "true");
-    const count = element("span", group.length + " alıntı");
-    count.className = "shelf-book-count";
-    card.append(stamp, title, author, motif, count);
+    fillCover(card, book, index, group.length);
     card.onclick = () => openShelfBook(book);
     wrapper.append(card);
     shelfBooks.append(wrapper);
@@ -674,24 +739,27 @@ function render() {
   document.querySelector("#compose-submit").textContent = editingPost ? "Değişiklikleri kaydet" : "Akışa ekle";
   document.querySelector("#cancel-edit").hidden = editingPost === null;
   renderDraftStatus();
-  const searchable = !showCompose && (view === "discover" || view === "saved");
+  const discovering = view === "discover";
+  const chosen = !showCompose && discovering ? selectedShelfBook : null;
+  const searchable = !showCompose && !chosen && (discovering || view === "saved");
   document.querySelector("#search-label").hidden = !searchable;
   search.hidden = !searchable;
-  document.querySelector("#community-discover").hidden = view !== "discover" || showCompose;
+  document.querySelector("#community-discover").hidden = !discovering || showCompose || Boolean(chosen);
   document.querySelectorAll("[data-view]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.view === view);
   });
   const query = searchable ? searchKey(search.value) : "";
-  const discovering = view === "discover";
-  const chosen = !showCompose && discovering ? selectedShelfBook : null;
   renderShelf(!showCompose && (view === "feed" || (discovering && !query && !chosen)));
-  shelfSelection.hidden = !chosen;
-  if (chosen) shelfSelectionTitle.textContent = chosen.title + " · Açık cilt";
   const visible = state.posts.filter(post => {
     if (view === "saved" ? !state.saved.includes(post.id) : post.sharedOnly) return false;
     if (chosen && bookGroupId(post) !== chosen.id) return false;
     return !query || [post.book, post.author, post.quote, post.note].some(value => searchKey(value).includes(query));
   });
+  if (chosen && document.querySelector("#folio-sort").value === "page") {
+    const number = post => post.page ? Number(post.page) : Infinity;
+    visible.sort((a,b) => number(a) - number(b) || 0);
+  }
+  renderFolio(chosen, visible);
   const searchHelp = document.querySelector("#search-help");
   searchHelp.hidden = !query;
   searchHelp.textContent = query ? visible.length + " sonuç" : "";
