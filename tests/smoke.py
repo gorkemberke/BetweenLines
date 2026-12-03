@@ -74,3 +74,58 @@ with sync_playwright() as playwright:
     desktop.get_by_role("button", name="Keşfet").click()
     expect(desktop.get_by_role("heading", name="Gurur ve Önyargı")).to_be_visible()
     print("PASS: mobile draft lifecycle, edit isolation, search, offline routes, retry; desktop discovery")
+
+    # The public publish button is exercised against a fake backend only.
+    community = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+    community.route("https://cdn.jsdelivr.net/npm/@supabase/**", lambda route: route.fulfill(
+        content_type="application/javascript", body="""
+        window.supabase = {createClient() {
+          const query = {select:()=>query, eq:()=>query, order:()=>query,
+            maybeSingle:async()=>({data:{username:"beta-reader"}}),
+            range:async()=>({data:[]}), insert:async entry=>{
+              sessionStorage.setItem("test-published", JSON.stringify(entry));
+              return {error:null};
+            }};
+          return {from:()=>query, auth:{onAuthStateChange(callback) {
+            const user = sessionStorage.getItem("test-signed-in") ? {id:"test-account"} : null;
+            callback("INITIAL_SESSION", user ? {user} : null);
+          }}};
+        }};
+        """
+    ))
+    public = community.new_page()
+    public.goto(base, wait_until="domcontentloaded")
+    public.get_by_role("button", name="Alıntı ekle").click()
+    for label, value in [
+        ("Kitap adı", "Kişisel kitap"), ("Yazar", "Bir yazar"), ("Sayfa numarası", "42"),
+        ("Alıntı", "Bir cümle"), ("Bu satırlar", "Kişisel not"),
+    ]:
+        public.get_by_label(label, exact=label == "Alıntı").fill(value)
+    public.get_by_role("button", name="Akışa ekle").click()
+    private_card = public.locator("article").filter(has_text="Kişisel kitap")
+    private_card.get_by_role("button", name="Toplulukta paylaş").click()
+    expect(public.get_by_text("Taslağını yayımlamak için giriş yap.", exact=False)).to_be_visible()
+    assert public.evaluate('sessionStorage.getItem("test-published")') is None
+
+    # Simulate a successful sign-in returning to the personal home page.
+    public.evaluate('sessionStorage.setItem("test-signed-in", "1")')
+    public.get_by_role("link", name="Kişisel akış", exact=True).click()
+    public.get_by_role("link", name="Topluluk paylaşım taslağına dön").click()
+    expect(public.get_by_label("Sayfa numarası")).to_have_value("42")
+    expect(public.get_by_label("Bu satırlar")).to_have_value("Kişisel not")
+    expect(public.locator("#transfer-notice")).to_contain_text("henüz yayımlanmadı")
+    assert public.evaluate('sessionStorage.getItem("test-published")') is None
+    public.get_by_role("button", name="Taslağı kaldır").click()
+    expect(public.locator("#transfer-notice")).to_be_hidden()
+    public.get_by_role("link", name="Kişisel akış", exact=True).click()
+    expect(private_card).to_be_visible()
+
+    private_card.get_by_role("button", name="Toplulukta paylaş").click()
+    public.get_by_label("Bu satırlar").fill("Paylaşmak istediğim not")
+    public.get_by_role("button", name="Herkese açık yayımla").click()
+    public.wait_for_function('sessionStorage.getItem("test-published") !== null')
+    assert public.evaluate('JSON.parse(sessionStorage.getItem("test-published")).note') == "Paylaşmak istediğim not"
+    assert public.evaluate('sessionStorage.getItem("betweenlines-community-transfer-v1")') is None
+    public.get_by_role("link", name="Kişisel akış", exact=True).click()
+    expect(private_card.get_by_text("Kişisel not")).to_be_visible()
+    print("PASS: signed-out handoff, draft preview/discard, explicit publish with mocked backend, original stays private")

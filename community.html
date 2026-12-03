@@ -100,6 +100,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <details id="publish-panel" hidden>
 <summary>Alıntı yayımla</summary>
 <form id="publish-form">
+<p id="transfer-notice" hidden role="status">Kişisel akışından kopyalandı. Aşağıdakileri gözden geçir; henüz yayımlanmadı.</p>
 <p>Bu alıntı, notun ve kullanıcı adın herkese açık akışta görünecek.</p>
 <label>Kitap adı<input name="book" required maxlength="120"></label>
 <label>Yazar<input name="author" required maxlength="100"></label>
@@ -107,6 +108,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <label>Alıntı<textarea name="quote" required maxlength="600"></textarea></label>
 <label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
 <button type="submit">Herkese açık yayımla</button>
+<button type="button" id="cancel-transfer" hidden>Taslağı kaldır</button>
 </form>
 </details>
 <section id="community-posts" aria-label="Topluluk alıntıları"></section>

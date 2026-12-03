@@ -19,6 +19,49 @@ const followingView = feedRoute && route.get("akis") === "takip";
 const savedView = feedRoute && route.get("akis") === "kayit";
 const notificationView = feedRoute && route.get("akis") === "bildirim";
 const blocksView = feedRoute && route.get("akis") === "engellenen";
+const transferRoute = feedRoute && !route.has("akis") && route.get("taslak") === "1";
+const transferKey = "betweenlines-community-transfer-v1";
+const transferFields = {book:120, author:100, page:9, quote:600, note:800};
+const transferNotice = document.querySelector("#transfer-notice");
+const cancelTransfer = document.querySelector("#cancel-transfer");
+let transferDraft = null;
+if (transferRoute) {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(transferKey));
+    if (value && ["book", "author", "quote", "note"].every(name =>
+      typeof value[name] === "string" && value[name].trim())) transferDraft = value;
+  } catch {}
+}
+
+function applyTransfer() {
+  if (!transferDraft || panel.hidden) return;
+  for (const [name, limit] of Object.entries(transferFields)) {
+    const value = transferDraft[name];
+    form.elements[name].value = typeof value === "string" ? value.slice(0, limit) : "";
+  }
+  transferNotice.hidden = false;
+  cancelTransfer.hidden = false;
+  panel.open = true;
+}
+
+function clearTransfer() {
+  if (!transferDraft) return;
+  transferDraft = null;
+  try { sessionStorage.removeItem(transferKey); } catch {}
+  transferNotice.hidden = true;
+  cancelTransfer.hidden = true;
+  const url = new URL(location.href);
+  url.searchParams.delete("taslak");
+  history.replaceState(history.state, "", url);
+}
+
+cancelTransfer.onclick = () => {
+  if (submit.disabled) return;
+  clearTransfer();
+  form.reset();
+  panel.open = false;
+  panel.querySelector("summary").focus();
+};
 const blockButton = document.querySelector("#block-reader");
 const markRead = document.querySelector("#mark-read");
 const reportDialog = document.querySelector("#report-dialog");
@@ -548,6 +591,9 @@ async function sessionChanged(session) {
   position = 0;
   more.hidden = true;
   panel.hidden = true;
+  panel.open = false;
+  transferNotice.hidden = true;
+  cancelTransfer.hidden = true;
   access.hidden = true;
   followButton.hidden = true;
   blockButton.hidden = true;
@@ -571,6 +617,7 @@ async function sessionChanged(session) {
       : profileView ? "Bu okuru takip etmek için giriş yap."
       : savedView ? "Hesabına kaydettiğin alıntıları görmek için giriş yap."
       : followingView ? "Takip ettiklerinin akışını görmek için giriş yap."
+      : transferDraft ? "Taslağını yayımlamak için giriş yap. Girişten sonra kişisel akıştan taslağa dönebilirsin."
       : "Alıntı yayımlamak için giriş yap.";
     return;
   }
@@ -583,7 +630,9 @@ async function sessionChanged(session) {
     access.hidden = Boolean(username) || followingView || savedView;
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
+      : transferDraft ? "Önce kullanıcı adını kaydet, ardından kişisel akıştan taslağa dön."
       : "Alıntı yayımlamak için önce kullanıcı adını kaydet.";
+    applyTransfer();
     if (profileView && data) void loadFollow(id, data.public_id);
   } catch {
     if (userId !== id) return;
@@ -610,19 +659,24 @@ form.onsubmit = async event => {
   const page = fields.get("page");
   if (page && !/^[1-9][0-9]{0,8}$/.test(page)) return;
   submit.disabled = true;
+  cancelTransfer.disabled = true;
+  const publishingUser = userId;
   try {
     const {error} = await client.from("community_posts").insert({
       ...entry, page:page ? Number(page) : null, owner_id:userId, username
     });
     if (error) throw error;
+    clearTransfer();
+    if (publishingUser !== userId) return;
     form.reset();
     panel.open = false;
     await loadPosts(true);
     if (!status.textContent) status.textContent = "Alıntı topluluk akışında yayımlandı.";
   } catch {
-    status.textContent = "Alıntı yayımlanamadı. Tekrar dene.";
+    if (publishingUser === userId) status.textContent = "Alıntı yayımlanamadı. Tekrar dene.";
   } finally {
     submit.disabled = false;
+    cancelTransfer.disabled = false;
   }
 };
 

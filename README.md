@@ -5,7 +5,7 @@ A social reading app for sharing the lines that stayed with you, and why.
 [Open BetweenLines](https://gorkemberke.github.io/BetweenLines/)
 
 - **Personal feed:** Write, search, and save highlights on this device. Drafts stay local, and the personal feed works offline after the first online visit.
-- **Community:** Sign in to publish highlights, reply to readers, and sync community bookmarks across devices.
+- **Community:** Sign in to publish highlights, reply to readers, and sync community bookmarks across devices. To reuse a personal highlight, choose **Toplulukta paylaş…**, review the copied text, and publish it explicitly. The original stays in the personal feed.
 
 ## Local development
 

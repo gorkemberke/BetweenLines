@@ -62,6 +62,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 </nav>
 <p id="offline-status" role="status" hidden>Çevrimdışısın. Bu cihazdaki alıntılarına erişebilirsin.</p>
 <p id="account-notice" role="status" hidden></p>
+<p id="community-draft-link" hidden><a href="community.html?taslak=1">Topluluk paylaşım taslağına dön</a></p>
 <p id="status" role="status"></p>
 <button type="button" id="undo-delete" hidden>Son silmeyi geri al</button>
 <section id="browse">
@@ -123,6 +124,7 @@ const search = document.querySelector("#search");
 const fields = {book:120, author:100, quote:600, note:800};
 const pageNumberPattern = /^[1-9][0-9]{0,8}$/;
 const draftKey = "betweenlines-quote-draft-v1";
+const communityDraftKey = "betweenlines-community-transfer-v1";
 const draftFields = {...fields, page:9};
 const draftStatus = document.querySelector("#draft-status");
 const discardDraft = document.querySelector("#discard-draft");
@@ -195,6 +197,26 @@ document.querySelector("#copy-link").onclick = async () => {
     copyStatus.textContent = "Bağlantı seçildi. Kopyalamak için klavye kısayolunu kullanabilirsin.";
   }
 };
+
+function showPendingCommunityDraft() {
+  let hasDraft = false;
+  try { hasDraft = sessionStorage.getItem(communityDraftKey) !== null; } catch {}
+  document.querySelector("#community-draft-link").hidden = !hasDraft;
+}
+showPendingCommunityDraft();
+window.addEventListener("pageshow", showPendingCommunityDraft);
+
+function prepareCommunityDraft(post) {
+  try {
+    if (sessionStorage.getItem(communityDraftKey) !== null &&
+        !window.confirm("Hazırdaki topluluk taslağının yerine bu alıntıyı kullanmak istiyor musun?")) return;
+    const payload = Object.fromEntries(Object.keys(draftFields).map(name => [name, post[name] ?? ""]));
+    sessionStorage.setItem(communityDraftKey, JSON.stringify(payload));
+    location.assign("community.html?taslak=1");
+  } catch {
+    status.textContent = "Paylaşım taslağı hazırlanamadı. Kişisel alıntın değişmedi.";
+  }
+}
 
 function quoteCard(post, showBook = true) {
   const card = element("article", "");
@@ -535,7 +557,10 @@ function feedCard(post, showBook = true) {
     const deleteButton = element("button", "Sil");
     deleteButton.type = "button";
     deleteButton.onclick = () => deletePost(post);
-    actions.append(editButton, deleteButton);
+    const communityButton = element("button", "Toplulukta paylaş…");
+    communityButton.type = "button";
+    communityButton.onclick = () => prepareCommunityDraft(post);
+    actions.append(communityButton, editButton, deleteButton);
   }
   card.append(actions);
   const discussion = element("details", "");
