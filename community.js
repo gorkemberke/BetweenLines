@@ -467,7 +467,86 @@ editForm.onsubmit = async event => {
   }
 };
 
-function cardFor(post, bookmarkState) {
+const likeCountFormat = new Intl.NumberFormat("tr-TR");
+
+async function readLikes(entries, viewer) {
+  if (!entries.length) return new Map();
+  const ids = entries.map(post => post.id);
+  try {
+    const [counts, mine] = await Promise.all([
+      client.from("community_posts").select("id,like_count").in("id", ids),
+      viewer ? client.from("community_post_likes").select("post_id").in("post_id", ids) : {data:[]}
+    ]);
+    if (counts.error || !Array.isArray(counts.data)) return new Map();
+    const liked = !mine.error && Array.isArray(mine.data) ? new Set(mine.data.map(row => row.post_id)) : null;
+    return new Map(counts.data.filter(row => Number.isSafeInteger(row.like_count) && row.like_count >= 0)
+      .map(row => [row.id, {count:row.like_count, active:liked?.has(row.id) ?? null}]));
+  } catch {
+    // Posts still work while the database update is unavailable.
+    return new Map();
+  }
+}
+
+function likeControl(post, like) {
+  const viewer = userId;
+  const editable = Boolean(viewer) && like.active !== null;
+  const control = node(editable ? "button" : viewer ? "span" : "a", "");
+  control.className = "post-like";
+  if (editable) control.type = "button";
+  else if (!viewer) control.href = "account.html?profil=1";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", "M20.8 4.8a5.4 5.4 0 0 0-7.6 0L12 6l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6l1.2 1.2L12 21l7.6-7.4 1.2-1.2a5.4 5.4 0 0 0 0-7.6Z");
+  svg.append(path);
+  const number = node("span", "");
+  number.className = "like-number";
+  control.append(svg, number, node("span", "beğeni"));
+  let busy = false;
+  function paint() {
+    const display = like.count === null ? "—" : likeCountFormat.format(like.count);
+    number.textContent = display;
+    if (editable) control.setAttribute("aria-pressed", String(like.active));
+    if (editable || !viewer) control.setAttribute("aria-label",
+      (editable ? "Beğeni" : "Beğenmek için giriş yap") + ": " + post.book +
+      (like.count === null ? "; sayaç yüklenemedi" : "; " + display + " beğeni"));
+  }
+  paint();
+  if (!editable) return control;
+
+  control.onclick = async () => {
+    if (busy || viewer !== userId) return;
+    busy = true;
+    control.setAttribute("aria-disabled", "true");
+    status.textContent = "";
+    const next = !like.active;
+    try {
+      const rows = client.from("community_post_likes");
+      const {error} = next
+        ? await rows.insert({post_id:post.id})
+        : await rows.delete().eq("post_id", post.id).eq("user_id", viewer);
+      if (error && !(next && error.code === "23505")) throw error;
+      // Use the shared count from the database, not a guess based on a stale total.
+      const refreshed = await readLikes([post], viewer);
+      if (userId !== viewer || !control.isConnected) return;
+      const latest = refreshed.get(post.id);
+      like.count = latest?.count ?? null;
+      like.active = latest?.active ?? next;
+      paint();
+      if (!latest) status.textContent = "Beğeni güncellendi; toplam sayı şu anda yüklenemedi.";
+    } catch {
+      if (userId === viewer && control.isConnected) status.textContent = "Beğeni güncellenemedi. Tekrar dene.";
+    } finally {
+      busy = false;
+      control.removeAttribute("aria-disabled");
+    }
+  };
+  return control;
+}
+
+function cardFor(post, bookmarkState, like) {
   const card = node("article", "");
   card.className = "foil-card";
   // Same finish for every reader; the tint is decorative and doesn't track popularity.
@@ -520,6 +599,7 @@ function cardFor(post, bookmarkState) {
   card.append(avatar, content);
   const actions = node("p", "");
   actions.className = "post-actions";
+  if (like) actions.append(likeControl(post, like));
   actions.append(sharePostButton(post));
   if (userId && bookmarkState) actions.append(bookmarkButton(post, bookmarkState.has(post.id)));
   if (userId && post.owner_id === userId) {
@@ -570,6 +650,7 @@ async function loadPosts(reset = false) {
       .range(start, start + pageSize - 1);
     if (request !== revision) return;
     if (error) throw error;
+    const likesRequest = readLikes(data, userId);
     let bookmarkState = savedView ? new Set(data.map(post => post.id)) : null;
     let bookmarkReadError = false;
     if (userId && !savedView && data.length) {
@@ -582,9 +663,10 @@ async function loadPosts(reset = false) {
         bookmarkReadError = true;
       }
     }
+    const likes = await likesRequest;
     if (request !== revision) return;
     if (reset) posts.replaceChildren();
-    for (const post of data) posts.append(cardFor(post, bookmarkState));
+    for (const post of data) posts.append(cardFor(post, bookmarkState, likes.get(post.id)));
     position = start + data.length;
     more.hidden = data.length < pageSize;
     status.textContent = bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."

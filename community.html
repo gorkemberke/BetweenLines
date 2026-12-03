@@ -66,6 +66,13 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #follow-status{font-size:.85rem;color:var(--muted)}
 .post-actions{display:flex;flex-wrap:wrap;gap:.35rem}
 .post-actions button[aria-pressed=true]{background:#dce8dc;font-weight:700}
+.post-actions .post-like{display:inline-flex;align-items:center;gap:.34rem;min-height:44px;padding:.36rem .65rem;border:1px solid #c3938a;border-radius:999px;background:#fff6ef;color:#783a36;text-decoration:none;font:700 .8rem/1.2 system-ui;white-space:nowrap}
+.post-actions .post-like:hover{background:#f8e6e0}
+.post-actions .post-like[aria-pressed=true]{background:#f4dedc;color:#842b3a;border-color:#b5787e}
+.post-like svg{width:1.03rem;height:1.03rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.post-like[aria-pressed=true] svg{fill:currentColor}
+.post-like .like-number{font-variant-numeric:tabular-nums}
+.post-like[aria-disabled=true]{opacity:.65;cursor:wait}
 .site-head-inner{display:flex;align-items:center;justify-content:space-between;max-width:66rem;margin:auto}
 .site-head-inner a{margin:0}
 .site-head-inner a+a{font:inherit;font-size:.86rem;padding:.55rem .8rem;margin-right:.7rem;border:1px solid #a2baaa;border-radius:1.5rem}
@@ -119,7 +126,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <link rel="stylesheet" href="portrait.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script src="quote-image.js?v=1" defer></script>
-<script type="module" src="community.js?v=2"></script>
+<script type="module" src="community.js?v=3"></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar"><a class="wordmark" href="betwen-lines.html"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</a><div class="shell-links"><a href="community.html?akis=bildirim" id="notifications-nav">Bildirimler</a></div></div></header>

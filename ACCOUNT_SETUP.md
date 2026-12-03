@@ -2,7 +2,7 @@
 
 ## Yeni bir Supabase projesi kurarken
 
-1. `supabase/migrations/` içindeki SQL dosyalarını `001`'den `012`'ye kadar numara sırasıyla bir kez uygula. Çalışan projede uygulanmış dosyaları tekrar çalıştırma.
+1. `supabase/migrations/` içindeki SQL dosyalarını `001`'den `013`'e kadar numara sırasıyla bir kez uygula. Çalışan projede uygulanmış dosyaları tekrar çalıştırma.
 2. Authentication → URL Configuration'da Site URL olarak `https://gorkemberke.github.io/BetweenLines/` kullan. Redirect URLs listesine `https://gorkemberke.github.io/BetweenLines/account.html` ekle. E-posta doğrulaması açık kalmalı.
 3. `account-config.js` dosyasına proje URL’sini ve yalnızca tarayıcı için üretilmiş publishable anahtarı ekle. SMTP veya yönetici anahtarlarını GitHub'a, site koduna ya da sohbetlere yapıştırma.
 4. Kişisel akış, yorumları ve taslakları bu tarayıcıda tutar. Topluluk paylaşımları ile topluluktaki kaydedilenler ayrı özelliklerdir; yerel yedek dosyası hesabın sunucu verilerini içermez.
@@ -18,6 +18,12 @@ Mevcut projede yalnızca `010_private_reader_profile.sql` dosyasını bir kez uy
 ## Topluluk gönderisini düzenleme
 
 Çalışan projeye `012_edit_community_posts.sql` dosyasını, önceki değişiklikler uygulandıktan sonra çalıştır. Gönderi sahibi içerik alanlarını güncelleyebilir. Gönderinin kimliği, sahibi, ilk yayın tarihi, yanıtları ve kaydedilenler aynı kalır.
+
+## Topluluk beğenileri
+
+Önce `013_community_post_likes.sql` dosyasını çalışan veritabanına bir kez uygula ve ardından beğeni arayüzünü yayımla. Her gönderideki toplam sayı herkese açıktır; tek tek beğenen hesaplar herkese açılmaz. Kullanıcı kendi beğenisini ekleyebilir veya geri alabilir. Eski veritabanına bağlanan ön yüz, beğeni kontrolünü gizleyip gönderileri göstermeye devam eder.
+
+Yayın kontrolü: Bir test hesabıyla beğen, sayfayı yenile ve kalbin dolu kaldığını doğrula. Ayrı bir oturumda aynı toplamı gör, ilk hesapta beğeniyi geri al ve toplamın düşmesini kontrol et.
 
 ## İlk okurları davet etmeden önce
 
