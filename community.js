@@ -25,6 +25,9 @@ const notificationView = feedRoute && route.get("akis") === "bildirim";
 const blocksView = feedRoute && route.get("akis") === "engellenen";
 const transferRoute = feedRoute && !route.has("akis") && route.get("taslak") === "1";
 const searchScope = feedRoute && !route.has("akis") && !transferRoute;
+const featuredView = searchScope && route.get("sirala") === "hafta";
+const featuredCutoff = featuredView ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() : null;
+const featuredEmpty = document.querySelector("#featured-empty-link");
 const searchForm = document.querySelector("#community-search");
 const searchInput = document.querySelector("#community-query");
 const searchText = searchScope ? (route.get("ara") ?? "").slice(0, 100).trim() : "";
@@ -34,7 +37,24 @@ const searchPattern = searchWords(searchText).join("*");
 const searching = searchPattern.length > 0;
 searchForm.hidden = !searchScope;
 searchInput.value = searchText;
-document.querySelector("#clear-community-search").hidden = !searchText;
+function editionUrl(featured, keepSearch) {
+  const url = new URL("community.html", location.href);
+  if (featured) url.searchParams.set("sirala", "hafta");
+  if (keepSearch && searchText) url.searchParams.set("ara", searchText);
+  return url.href;
+}
+const clearSearch = document.querySelector("#clear-community-search");
+clearSearch.hidden = !searchText;
+clearSearch.href = editionUrl(featuredView, false);
+const latestLink = document.querySelector("#edition-latest");
+const featuredLink = document.querySelector("#edition-featured");
+document.querySelector("#feed-editions").hidden = !searchScope;
+document.querySelector("#edition-hint").hidden = !featuredView;
+document.querySelector("#search-edition").disabled = !featuredView;
+latestLink.href = editionUrl(false, true);
+featuredLink.href = editionUrl(true, true);
+featuredEmpty.href = latestLink.href;
+(featuredView ? featuredLink : latestLink).setAttribute("aria-current", "page");
 searchInput.addEventListener("input", () => searchInput.setCustomValidity(""));
 searchForm.addEventListener("submit", event => {
   if (searchWords(searchInput.value).length) return;
@@ -726,6 +746,8 @@ async function loadPosts(reset = false) {
       if (singlePost) query = query.eq("id", postId);
       // Only letters, marks and digits from the query enter this raw filter.
       if (searching) query = query.or(`book.ilike.*${searchPattern}*,author.ilike.*${searchPattern}*`);
+      if (featuredView) query = query.gte("created_at", featuredCutoff).gt("like_count", 0)
+        .order("like_count", {ascending:false});
       const result = await query.order("created_at", {ascending:false}).order("id", {ascending:false})
         .range(start, start + pageSize - 1);
       if (result.error) throw result.error;
@@ -749,12 +771,20 @@ async function loadPosts(reset = false) {
     const [likes, counts] = await Promise.all([likesRequest, countsRequest]);
     if (request !== revision) return;
     if (reset) posts.replaceChildren();
-    for (const post of data) posts.append(cardFor(post, bookmarkState, likes.get(post.id), counts.get(post.id)));
+    const seen = featuredView ? new Set([...posts.children].map(card => card.dataset.postId)) : null;
+    for (const post of data) {
+      if (seen?.has(post.id)) continue;
+      const card = cardFor(post, bookmarkState, likes.get(post.id), counts.get(post.id));
+      card.dataset.postId = post.id;
+      posts.append(card);
+    }
     position = start + data.length;
     more.hidden = data.length < pageSize;
+    featuredEmpty.hidden = !featuredView || Boolean(posts.childElementCount) || !more.hidden;
     likedEmpty.hidden = !likedView || Boolean(posts.childElementCount) || !more.hidden;
     status.textContent = !likedEmpty.hidden ? likedEmptyText : bookmarkReadError ? "Kaydetme durumu yüklenemedi. Sayfayı yenileyip tekrar dene."
       : position ? (searching ? (more.hidden ? position + " alıntı bulundu." : position + " alıntı gösteriliyor.") : "")
+      : featuredView ? (searching ? "Bu aramaya uyan öne çıkan alıntı yok." : "Son 7 günde öne çıkan alıntı yok.")
       : searching ? "Bu kitap veya yazar için alıntı bulunamadı." : singlePost ? "Bu alıntı bulunamadı." : savedView ? "Henüz hesabına kaydettiğin topluluk alıntısı yok." : profileView
       ? "Bu okur henüz alıntı yayımlamadı."
       : followingView ? "Takip ettiğin okurlardan henüz alıntı yok."
@@ -763,7 +793,8 @@ async function loadPosts(reset = false) {
   } catch {
     if (request === revision) {
       likedEmpty.hidden = true;
-      status.textContent = likedView ? "Beğendiklerin yüklenemedi. Sayfayı yenileyip tekrar dene."
+      featuredEmpty.hidden = !featuredView;
+      status.textContent = featuredView ? "Öne çıkanlar yüklenemedi. En yeni alıntılara dönebilirsin." : likedView ? "Beğendiklerin yüklenemedi. Sayfayı yenileyip tekrar dene."
         : "Topluluk akışı yüklenemedi. Sayfayı yenileyip tekrar dene.";
     }
     return false;
@@ -1023,6 +1054,7 @@ async function sessionChanged(session) {
   form.reset();
   markRead.hidden = !notificationView || !id;
   likedEmpty.hidden = true;
+  featuredEmpty.hidden = true;
   if (blocksView && id) {
     void loadBlocks();
     return;
@@ -1038,7 +1070,7 @@ async function sessionChanged(session) {
   if (!id) {
     if (!followingView && !privateCollection && !notificationView && !blocksView) void loadPosts(true);
     else status.textContent = "";
-    if (searching) return;
+    if (searching || featuredView) return;
     access.hidden = false;
     accessMessage.textContent = blocksView ? "Engellenen okurlarını görmek için giriş yap."
       : notificationView ? "Bildirimlerini görmek için giriş yap."
@@ -1055,8 +1087,8 @@ async function sessionChanged(session) {
     if (userId !== id) return;
     if (error) throw error;
     username = data?.username ?? null;
-    panel.hidden = searching || profileView || singlePost || followingView || privateCollection || !username;
-    access.hidden = searching || Boolean(username) || followingView || privateCollection;
+    panel.hidden = featuredView || searching || profileView || singlePost || followingView || privateCollection || !username;
+    access.hidden = featuredView || searching || Boolean(username) || followingView || privateCollection;
     accessMessage.textContent = profileView
       ? "Okurları takip etmek için önce kullanıcı adını kaydet."
       : transferDraft ? "Önce kullanıcı adını kaydet, ardından kişisel akıştan taslağa dön."
@@ -1114,11 +1146,13 @@ window.addEventListener("DOMContentLoaded", async () => {
   try {
     client = window.supabase.createClient(projectUrl, publishableKey);
     document.querySelector("#community-hero").dataset.viewMode =
-      (searching || profileView || !feedRoute || route.has("akis")) ? "compact" : "feed";
-    if (searching) {
-      document.querySelector("#timeline-title").textContent = "Arama sonuçları";
-      document.querySelector("#timeline-subtitle").textContent = "Toplulukta: " + searchText;
-      document.title = "Arama · BetweenLines";
+      (featuredView || searching || profileView || !feedRoute || route.has("akis")) ? "compact" : "feed";
+    if (featuredView || searching) {
+      const title = featuredView ? "Haftanın öne çıkanları" : "Arama sonuçları";
+      document.querySelector("#timeline-title").textContent = title;
+      document.querySelector("#timeline-subtitle").textContent = searching
+        ? "Toplulukta: " + searchText : "Bu hafta okurların kalp bıraktığı satırlar.";
+      document.title = title + " · BetweenLines";
     }
     if (notificationView || singlePost || blocksView) {
       const title = blocksView ? "Engellenenler" : notificationView ? "Bildirimler" : "Alıntı";

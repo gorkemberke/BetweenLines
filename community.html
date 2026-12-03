@@ -134,12 +134,22 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .private-collection-label{flex:1 1 100%;margin:.05rem .37rem .24rem;font-size:.75rem;color:#514c3e}
 .reading #liked-empty{margin:.4rem .85rem 1.1rem;display:inline-flex;align-items:center;min-height:44px;border:1px solid #bd9f6d;border-radius:.52rem;background:#fffbf0;padding:.3rem .72rem;font-weight:700;font-size:.82rem;text-decoration:none}
 #liked-empty:hover{background:#f2e6cb}
+/* Public feed edition switch, independent of personal collections. */
+.feed-editions{margin:.62rem .75rem .55rem;padding:.45rem;border:1px solid #d7c5a1;border-radius:.76rem;background:linear-gradient(105deg,#f7eedc,#f3e6cb)}
+.feed-edition-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.34rem}
+.reading .feed-edition-tabs a{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;border:1px solid transparent;border-radius:.55rem;padding:.33rem .28rem;text-decoration:none;text-align:center;font:700 clamp(.77rem,3.2vw,.85rem)/1.18 system-ui}
+.reading .feed-edition-tabs a:hover{background:#ebdfc0}
+.reading .feed-edition-tabs a[aria-current=page]{background:#18382c;border-color:#274a39;color:#ffefd0}
+.feed-edition-tabs svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#edition-hint{margin:.42rem .25rem .16rem;color:#4e5749;font-size:.76rem;line-height:1.38}
+.reading #featured-empty-link{margin:.35rem .85rem 1rem;padding:.32rem .7rem;display:inline-flex;align-items:center;min-height:44px;border:1px solid #bd9f6d;border-radius:.52rem;background:#fffbf0;text-decoration:none;font-size:.84rem;font-weight:700}
+@media(max-width:42rem){.feed-editions{margin:.46rem .45rem .5rem}}
 </style>
 <link rel="stylesheet" href="reading.css?v=9">
 <link rel="stylesheet" href="portrait.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script src="quote-image.js?v=1" defer></script>
-<script type="module" src="community.js?v=5"></script>
+<script type="module" src="community.js?v=6"></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar"><a class="wordmark" href="betwen-lines.html"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</a><div class="shell-links"><a href="community.html?akis=bildirim" id="notifications-nav">Bildirimler</a></div></div></header>
@@ -169,7 +179,14 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <a href="community.html?akis=begeni" id="collection-liked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.8a5.4 5.4 0 0 0-7.6 0L12 6l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.6a5.4 5.4 0 0 0 0-7.6Z"/></svg>Beğendiklerim</a>
 <p class="private-collection-label">Bu listeleri yalnızca sen görebilirsin.</p>
 </nav>
+<div id="feed-editions" class="feed-editions" hidden>
+<nav class="feed-edition-tabs" aria-label="Topluluk akışı sıralaması">
+<a id="edition-latest" href="community.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>En yeni</a>
+<a id="edition-featured" href="community.html?sirala=hafta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 6.4L21 11l-6.6 2.6L12 20l-2.4-6.4L3 11l6.6-2.6L12 2z"/></svg>Haftanın öne çıkanları</a>
+</nav><p id="edition-hint" hidden>Son 7 günde yayımlanan alıntılar, beğeni sayısına göre sıralanır.</p>
+</div>
 <form id="community-search" action="community.html" method="get" role="search" aria-label="Topluluk araması" hidden>
+<input type="hidden" id="search-edition" name="sirala" value="hafta" disabled>
 <label for="community-query">Kitap veya yazar ara</label>
 <div class="community-search-row">
 <input id="community-query" name="ara" type="search" maxlength="100" placeholder="Örn. Jane Austen" required autocomplete="off">
@@ -196,6 +213,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 </details>
 <h2 id="reader-post-heading" hidden>Yayımlanan alıntılar</h2>
 <section id="community-posts" aria-label="Topluluk alıntıları"></section>
+<a id="featured-empty-link" href="community.html" hidden>En yeni alıntılara dön →</a>
 <a id="liked-empty" href="community.html" hidden>Topluluğu keşfet →</a>
 <button type="button" id="more-posts" hidden>Daha fazla göster</button>
 </main>
