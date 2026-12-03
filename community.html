@@ -92,16 +92,34 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .book-info .book-search{color:inherit;text-decoration:underline;text-decoration-color:#b1a58d;text-underline-offset:.18em}
 .book-info .book-search:hover{text-decoration-color:var(--clay)}
 #reader-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:.65rem 0 .45rem;color:var(--ink);line-height:1.52}
-#reader-genre{display:inline-block;border-radius:999px;background:#e3ece0;color:#203b31;padding:.22rem .62rem;font-size:.78rem;max-width:100%;overflow-wrap:anywhere}
+#reader-genre{display:inline-block;border-radius:999px;background:#e3ece0;color:#203b31;padding:.22rem .62rem;font-size:.78rem;max-width:100%;overflow-wrap:anywhere;margin:.25rem 0 0}
 #edit-post-dialog{width:min(32rem,calc(100% - 1.25rem));max-height:calc(100dvh - 1.5rem)}
 #edit-post-status:empty{display:none}
 #edit-post-form .edit-actions{display:flex;flex-wrap:wrap;gap:.4rem}
 .byline .edited-tag{font-size:.75rem;color:var(--muted)}
+/* Public profile only. Normal community views keep the timeline layout. */
+#public-reader{margin:.75rem .75rem .6rem;background:var(--paper);border:1px solid #d3c5a6;border-radius:.86rem;overflow:hidden;box-shadow:0 .3rem 1.1rem #3c281410}
+#public-reader .portrait-cover{min-height:clamp(7.35rem,18vw,10.4rem)}
+.public-reader-body{position:relative;padding:0 clamp(.7rem,3vw,1.25rem) .95rem}
+.public-reader-identity{display:flex;align-items:flex-end;gap:.75rem;min-width:0;margin-top:-2.28rem}
+.public-reader-identity .portrait-monogram{width:clamp(3.85rem,11vw,4.7rem)}
+#public-reader-title{margin:2.48rem 0 .14rem;font:700 clamp(1.36rem,5vw,2.25rem)/1.05 var(--serif);letter-spacing:-.038em;overflow-wrap:anywhere}
+.public-reader-kicker{display:flex;align-items:center;gap:.4rem;margin:.7rem 0 0;font:650 .73rem/1.25 system-ui;letter-spacing:.06em;color:var(--muted)}
+.public-reader-kicker svg{width:1rem;height:1rem;stroke:currentColor;fill:none;stroke-width:1.5}
+#reader-back{display:inline-flex;align-items:center;min-height:44px;margin:.25rem .75rem -.25rem;color:var(--green);font-weight:700;font-size:.8rem;text-decoration:none;padding:.18rem .3rem}
+#reader-back:hover{text-decoration:underline}
+.reading .community-feed[data-reader-page] .profile-actions{padding:.25rem 1rem}
+.reading .community-feed[data-reader-page] .profile-actions button{min-height:44px}
+.reading .community-feed[data-reader-page] #follow-reader[aria-pressed=false]{background:var(--forest);color:#fff2d8;border-color:#315042}
+.reading .community-feed[data-reader-page] #block-reader{background:transparent;border-color:#9a9688}
+#reader-post-heading{margin:1.05rem .85rem .55rem;padding:.6rem 0 0;border-top:1px solid #e0d2b5;font:700 1.3rem/1.15 var(--serif)}
+@media(max-width:42rem){#public-reader{margin:.55rem .45rem .6rem} #reader-back{margin-left:.45rem}}
 </style>
 <link rel="stylesheet" href="reading.css?v=9">
+<link rel="stylesheet" href="portrait.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0" defer></script>
 <script src="quote-image.js?v=1" defer></script>
-<script type="module" src="community.js"></script>
+<script type="module" src="community.js?v=2"></script>
 </head>
 <body class="reading">
 <header class="shell-head"><div class="shell-bar"><a class="wordmark" href="betwen-lines.html"><span class="wordmark-icon"><svg class="nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h5c2 0 3 1 3 2v13c-1-1-2-2-4-2H4zM20 5h-5c-2 0-3 1-3 2v13c1-1 2-2 4-2h4z"/></svg></span>BetweenLines</a><div class="shell-links"><a href="community.html?akis=bildirim" id="notifications-nav">Bildirimler</a></div></div></header>
@@ -116,8 +134,16 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 </nav></div>
 <main class="community-feed">
 <div class="timeline-head editorial-hero" id="community-hero" data-view-mode="feed">
-<div class="hero-copy"><span class="edition">BetweenLines · Okur Ağı</span><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">Başka okurların altını çizdiği satırlar.</p><p id="reader-bio" hidden></p><p id="reader-genre" hidden></p></div>
+<div class="hero-copy"><span class="edition">BetweenLines · Okur Ağı</span><h1 id="timeline-title">Topluluk</h1><p id="timeline-subtitle">Başka okurların altını çizdiği satırlar.</p></div>
 </div>
+<a id="reader-back" href="community.html" hidden>← Topluluk</a>
+<section id="public-reader" aria-labelledby="public-reader-title" hidden>
+<div class="portrait-cover" aria-hidden="true"><span class="portrait-cover-label">BetweenLines · Ex Libris<b>Okur Portresi</b></span></div>
+<div class="public-reader-body">
+<div class="public-reader-identity"><span id="public-reader-monogram" class="portrait-monogram" aria-hidden="true">BL</span><h1 id="public-reader-title">Okur profili</h1></div>
+<p class="public-reader-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5l2 2 2-2h5v14h-5l-2 2-2-2H5zM12 7v14"/></svg>Herkese açık profil</p>
+<p id="reader-bio" hidden></p><p id="reader-genre" hidden></p>
+</div></section>
 <form id="community-search" action="community.html" method="get" role="search" aria-label="Topluluk araması" hidden>
 <label for="community-query">Kitap veya yazar ara</label>
 <div class="community-search-row">
@@ -143,6 +169,7 @@ article p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 <button type="button" id="cancel-transfer" hidden>Taslağı kaldır</button>
 </form>
 </details>
+<h2 id="reader-post-heading" hidden>Yayımlanan alıntılar</h2>
 <section id="community-posts" aria-label="Topluluk alıntıları"></section>
 <button type="button" id="more-posts" hidden>Daha fazla göster</button>
 </main>

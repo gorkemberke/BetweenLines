@@ -1,0 +1,9 @@
+/* Shared illustrated Ex Libris cover and monogram. */
+.reading .portrait-cover{isolation:isolate;position:relative;min-height:clamp(8.1rem,20vw,12.5rem);display:flex;align-items:flex-start;padding:clamp(1rem,4vw,2rem);overflow:hidden;
+ background:#172f27 linear-gradient(95deg,#132b23 5%,#172f27e6 40%,#172f2714 83%);color:#ffeac5;border-bottom:1px solid #bb914f}
+.portrait-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#142d25e6 3%,#142d2570 52%,#142d2520),url("reading-hero.svg") right 45%/auto 170% no-repeat}
+.portrait-cover::after{content:"";position:absolute;inset:.55rem;border:1px solid #edcd956e;border-radius:.75rem .75rem 0 0;pointer-events:none}
+.portrait-cover-label{font:750 .69rem/1.5 system-ui;letter-spacing:.17em;text-transform:uppercase;display:grid;gap:.25rem}
+.portrait-cover-label b{font:italic 400 1.2rem/1.25 var(--serif);letter-spacing:normal;text-transform:none}
+.portrait-monogram{display:grid;place-items:center;position:relative;flex:none;width:clamp(4.35rem,12vw,5.5rem);aspect-ratio:1;border:4px solid var(--paper);border-radius:.85rem;background:linear-gradient(145deg,#f5ddab,#d1aa6a 80%);color:#243a2f;box-shadow:0 4px 10px #31251f26;font:700 clamp(1.4rem,3vw,1.95rem)/1 var(--serif)}
+.portrait-monogram::after{content:"";position:absolute;inset:.24rem;border:1px solid #805d32a0;border-radius:.52rem}

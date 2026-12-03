@@ -791,10 +791,14 @@ followButton.onclick = async () => {
 let readerCardRevision = 0;
 async function loadReaderCard() {
   const request = ++readerCardRevision;
-  const title = document.querySelector("#timeline-title");
+  const title = document.querySelector("#public-reader-title");
+  const monogram = document.querySelector("#public-reader-monogram");
+  const heading = document.querySelector("#reader-post-heading");
   const bio = document.querySelector("#reader-bio");
   const genre = document.querySelector("#reader-genre");
   title.textContent = "Okur profili";
+  monogram.textContent = "BL";
+  heading.hidden = true;
   bio.hidden = true;
   genre.hidden = true;
   bio.textContent = "";
@@ -811,6 +815,8 @@ async function loadReaderCard() {
       return false;
     }
     title.textContent = "@" + reader.username;
+    monogram.textContent = [...reader.username].slice(0, 2).join("").toLocaleUpperCase("tr");
+    heading.hidden = false;
     bio.textContent = reader.bio ?? "";
     genre.textContent = reader.favorite_genre ? "Favori tür: " + reader.favorite_genre : "";
     bio.hidden = !bio.textContent;
@@ -965,8 +971,13 @@ window.addEventListener("DOMContentLoaded", async () => {
       document.title = title + " · BetweenLines";
     }
     if (profileView) {
-      document.querySelector("#timeline-title").textContent = "Okur profili";
-      document.querySelector("#timeline-subtitle").textContent = "Yayımlanan alıntılar";
+      document.querySelector("#community-hero").hidden = true;
+      document.querySelector("#public-reader").hidden = false;
+      document.querySelector("#reader-back").hidden = false;
+      posts.setAttribute("aria-labelledby", "reader-post-heading");
+      posts.removeAttribute("aria-label");
+      posts.closest("main").setAttribute("data-reader-page", "");
+      document.title = "Okur profili · BetweenLines";
       document.querySelector(".timeline-nav [aria-current]").removeAttribute("aria-current");
       if (!validReader.test(readerId)) {
         status.textContent = "Okur profili bulunamadı.";
