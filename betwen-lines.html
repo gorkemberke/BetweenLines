@@ -50,6 +50,7 @@ dialog form{padding:0;border:0;background:none;margin:0}
 #account-notice{background:#e8efe5;border:1px solid #bfd1c3;border-radius:.75rem;padding:.65rem .9rem}
 </style>
 <link rel="stylesheet" href="reading.css?v=9">
+<link rel="stylesheet" href="compose.css?v=1">
 <script src="quote-image.js?v=1" defer></script>
 </head>
 <body class="reading">
@@ -113,19 +114,29 @@ dialog form{padding:0;border:0;background:none;margin:0}
 <div id="posts"></div>
 </section>
 <form id="compose" hidden aria-labelledby="compose-title">
+<div class="notebook-heading"><span class="edition">BetweenLines · Okur Defteri</span>
 <h2 id="compose-title">Alıntı ekle</h2>
-<p id="draft-status" hidden role="status"></p>
+<p id="draft-status" hidden role="status"></p></div>
+<div class="notebook-body"><div class="notebook-grid"><div class="notebook-manuscript">
+<div class="notebook-biblio">
 <label>Kitap adı<input name="book" required maxlength="120"></label>
 <label>Yazar<input name="author" required maxlength="100"></label>
-<label>Sayfa numarası (isteğe bağlı)<input name="page" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9" aria-describedby="page-help"><small id="page-help">Örneğin 42</small></label>
+<label class="notebook-page">Sayfa numarası (isteğe bağlı)<input name="page" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9" aria-describedby="page-help"><small id="page-help">Örneğin 42</small></label>
+</div>
 <label>Alıntı<textarea name="quote" required maxlength="600"></textarea></label>
 <label>Bu satırlar senin için neden anlamlı?<textarea name="note" required maxlength="800"></textarea></label>
-<div class="actions">
+</div>
+<section class="notebook-preview" aria-labelledby="preview-title">
+<h3 id="preview-title">Kart önizlemesi</h3>
+<p class="notebook-caption">Yazdıkça güncellenir. Kişisel notun bu önizlemede yer almaz.</p>
+<div id="compose-preview"></div>
+</section></div>
+<div class="notebook-footer"><div class="actions">
 <button type="submit" id="compose-submit">Akışa ekle</button>
 <button type="button" id="discard-draft" hidden>Taslağı sil</button>
 <button type="button" id="cancel-edit" hidden>Vazgeç</button>
-</div>
-</form>
+</div><small>Yalnızca kişisel akışına kaydedilir.</small></div>
+</div></form>
 </main>
 <aside class="reading-aside" aria-label="Okuma köşesi">
 <section class="edition-panel"><svg class="book-art" viewBox="0 0 260 145" aria-hidden="true">
@@ -187,6 +198,7 @@ const communityDraftKey = "betweenlines-community-transfer-v1";
 const draftFields = {...fields, page:9};
 const draftStatus = document.querySelector("#draft-status");
 const discardDraft = document.querySelector("#discard-draft");
+let previewCard = null;
 let draft = {};
 let draftError = "";
 try {
@@ -214,7 +226,32 @@ function writeDraft() {
   renderDraftStatus();
 }
 
+function renderComposePreview() {
+  if (compose.hidden) return;
+  const {book, author, page, quote} = Object.fromEntries(
+    ["book", "author", "page", "quote"].map(key => [key, compose.elements[key].value.trim()])
+  );
+  if (!previewCard) {
+    previewCard = quoteCard({book:"", author:"", quote:"", note:""});
+    previewCard.querySelector(".card-note").remove();
+    previewCard.querySelector(".foil-shine").remove();
+    previewCard.querySelector(".foil-paper").onclick = null;
+    // The card's book title is not a new heading in the form hierarchy.
+    const title = element("p", "");
+    title.className = "preview-book-title";
+    previewCard.querySelector(".card-book h2").replaceWith(title);
+    document.querySelector("#compose-preview").append(previewCard);
+  }
+  previewCard.dataset.tint = cardTint(book);
+  previewCard.querySelector(".cover-plate").textContent = [...book][0]?.toLocaleUpperCase("tr") ?? "B";
+  previewCard.querySelector(".preview-book-title").textContent = book || "Kitap adı";
+  previewCard.querySelector(".card-book small").textContent = (author || "Yazar") +
+    (pageNumberPattern.test(page) ? " · Sayfa " + page : "");
+  previewCard.querySelector("blockquote").textContent = quote || "Alıntını yazınca burada görünecek.";
+}
+
 function renderDraftStatus() {
+  renderComposePreview();
   const hasText = Object.values(draft).some(value => value.trim());
   draftStatus.hidden = editingPost !== null || !(hasText || draftError);
   discardDraft.hidden = editingPost !== null || !hasText;
@@ -224,6 +261,7 @@ function renderDraftStatus() {
 
 compose.addEventListener("input", () => {
   if (editingPost === null && view === "new") writeDraft();
+  else renderComposePreview();
 });
 discardDraft.onclick = () => {
   if (!window.confirm("Bu taslağı silmek istiyor musun?")) return;
@@ -285,12 +323,16 @@ function prepareCommunityDraft(post) {
   }
 }
 
+function cardTint(book) {
+  const tint = [...book].reduce((total, letter) => total + letter.codePointAt(0), 0);
+  return ["gold", "sage", "rose"][tint % 3];
+}
+
 function quoteCard(post, showBook = true) {
   const card = element("article", "");
   card.className = "hl-card foil-card";
   // Cosmetic tint only; nothing about the quote or where it is saved is changed.
-  const tint = [...post.book].reduce((total, letter) => total + letter.codePointAt(0), 0);
-  card.dataset.tint = ["gold", "sage", "rose"][tint % 3];
+  card.dataset.tint = cardTint(post.book);
   if (showBook) {
     const row = element("div", "");
     row.className = "card-book";

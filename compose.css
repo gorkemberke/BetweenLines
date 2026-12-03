@@ -1,0 +1,34 @@
+/* The private notebook entry and the card it will create. */
+.reading #compose{min-width:0;padding:0;border:1px solid #d7c6a4;border-radius:1rem;background:#fbf7ec;box-shadow:0 10px 27px #372a1a11}
+.notebook-heading{position:relative;padding:1.05rem clamp(.85rem,3vw,1.4rem) .92rem;border-bottom:1px solid #dacaae;background:linear-gradient(105deg,#eee3ca,#f9f4e6);border-radius:1rem 1rem 0 0}
+.notebook-heading::after{content:"";position:absolute;top:0;right:1.2rem;width:.85rem;height:1.55rem;background:#825131;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.notebook-heading .edition{margin-bottom:.17rem}
+#compose-title{color:#20392e;font:700 clamp(1.5rem,4.1vw,2.2rem)/1.08 var(--serif);letter-spacing:-.035em}
+#compose #draft-status{margin:.35rem 0 0}
+.notebook-body{padding:clamp(.8rem,2.7vw,1.35rem)}
+.notebook-grid{display:grid;gap:1rem;align-items:start}
+.notebook-manuscript,.notebook-preview{min-width:0}
+.notebook-biblio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-bottom:.74rem}
+.notebook-biblio label{margin:0}
+.notebook-page{grid-column:1/-1;max-width:13rem}
+#compose label{color:#294337;font-size:.86rem;font-weight:700}
+#compose input,#compose textarea{min-height:44px;margin-top:.22rem;border-color:#b2a589;background:#fffef8;font:400 1rem/1.44 system-ui;color:#213c30}
+#compose textarea[name=quote]{min-height:7rem;font-family:var(--serif);font-size:1.12rem}
+#compose textarea[name=note]{min-height:5rem}
+#compose label small{display:block;font-weight:400}
+.notebook-preview{padding:.75rem;border:1px solid #d8c7a7;border-radius:.75rem;background:repeating-linear-gradient(135deg,#f0e7d496 0 1px,transparent 1px 5px),#f6eddc}
+.notebook-preview h3{font:700 1.18rem/1.2 var(--serif);margin:0;color:#283b2f}
+#compose .notebook-caption{font:400 .76rem/1.35 system-ui;color:#526054;margin:.26rem 0 .65rem}
+.reading #compose-preview .hl-card{background:#fffaf0;margin:0;padding:.65rem;border-color:#d1bf9a;min-width:0}
+.reading #compose-preview .card-book{gap:.54rem}
+.reading #compose-preview .preview-book-title{margin:0;color:#26372a;font:700 1.04rem/1.14 var(--serif);overflow-wrap:anywhere}
+.reading #compose-preview .card-book small{overflow-wrap:anywhere}
+.reading #compose-preview .cover-plate{width:1.85rem;height:2.2rem;min-width:1.85rem;font-size:.83rem}
+.reading #compose-preview .foil-paper{margin:.54rem 0 0}
+.reading #compose-preview blockquote{font-size:1rem;line-height:1.42;overflow-wrap:anywhere}
+.notebook-footer{display:flex;align-items:center;justify-content:space-between;gap:.48rem .85rem;flex-wrap:wrap;margin:.85rem 0 0;padding-top:.75rem;border-top:1px solid #dfd3b8}
+.notebook-footer .actions{margin:0}
+.notebook-footer button{min-height:44px}
+.notebook-footer small{max-width:32ch}
+@media(min-width:57rem){.notebook-grid{grid-template-columns:minmax(0,1fr) minmax(11.5rem,.75fr)}}
+@media(max-width:22rem){.notebook-biblio{grid-template-columns:minmax(0,1fr)}}
