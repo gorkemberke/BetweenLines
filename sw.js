@@ -1,4 +1,4 @@
-const cacheName = "betweenlines-app-v11";
+const cacheName = "betweenlines-app-v12";
 const entry = new URL("betwen-lines.html", self.registration.scope).href;
 const offlinePage = new URL("offline.html", self.registration.scope).href;
 const assets = ["betwen-lines.html", "offline.html", "reading.css?v=9", "compose.css?v=1", "reading-hero.svg", "quote-image.js?v=2", "manifest.webmanifest", "icons/icon-180.png",

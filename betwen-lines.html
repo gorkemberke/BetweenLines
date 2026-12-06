@@ -580,14 +580,27 @@ function saveButton(post, addToCollection = false) {
   const saved = state.saved.includes(post.id);
   const button = element("button", saved ? "Kaydedildi" : "Kaydet");
   button.type = "button";
+  button.dataset.savePost = post.id;
   button.setAttribute("aria-pressed", saved);
   button.onclick = () => {
     const inSharedCard = document.querySelector("#shared-post").contains(button);
+    const restoreFocus = document.activeElement === button;
+    const saveButtons = () => [...posts.querySelectorAll("[data-save-post]")];
+    const index = restoreFocus && !inSharedCard ? saveButtons().indexOf(button) : -1;
     if (addToCollection) state.posts.unshift(post);
     state.saved = saved ? state.saved.filter(id => id !== post.id) : [...state.saved, post.id];
     persist(saved ? "Alıntı kaydedilenlerden çıkarıldı." : "Alıntı kaydedildi.");
     render();
-    if (inSharedCard) document.querySelector("#shared-post button").focus();
+    if (!restoreFocus) return;
+    if (inSharedCard) {
+      document.querySelector("#shared-post [data-save-post]")?.focus();
+      return;
+    }
+    const remaining = saveButtons();
+    const same = remaining.find(candidate => candidate.dataset.savePost === post.id);
+    const fallback = remaining[index] ?? remaining[index - 1] ??
+      document.querySelector('[data-view][aria-pressed="true"]');
+    (same ?? fallback)?.focus();
   };
   return button;
 }
