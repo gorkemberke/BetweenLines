@@ -3,6 +3,10 @@
 body.reading{background:var(--canvas);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
 .reading :where(a,button,input,summary,textarea):focus-visible{outline:3px solid #a65528;outline-offset:3px}
 .reading a{color:var(--green)}
+.reading .skip-link{position:fixed;z-index:100;inset-block-start:max(.75rem,env(safe-area-inset-top));inset-inline-start:max(.75rem,env(safe-area-inset-left));padding:.55rem .85rem;border-radius:.45rem;background:var(--paper);color:var(--forest);font-weight:700}
+.reading .skip-link:not(:focus){clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden;white-space:nowrap}
+.reading main[tabindex="-1"]:focus-visible{outline:3px solid #a65528;outline-offset:3px}
+
 .reading .shell-head{background:var(--forest);color:#fff9ea;padding:0 max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left))}
 .shell-bar{max-width:77rem;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:1.2rem;min-height:4.45rem}
 .reading .wordmark{display:inline-flex;align-items:center;gap:.63rem;text-decoration:none;color:inherit;font:700 1.55rem/1 var(--serif);letter-spacing:-.055em;white-space:nowrap;margin:0}
