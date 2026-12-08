@@ -591,7 +591,7 @@ function saveButton(post, addToCollection = false) {
     if (addToCollection) state.posts.unshift(post);
     state.saved = saved ? state.saved.filter(id => id !== post.id) : [...state.saved, post.id];
     persist(saved ? "Alıntı kaydedilenlerden çıkarıldı." : "Alıntı kaydedildi.");
-    render();
+    render({keepCommentDrafts:true});
     if (!restoreFocus) return;
     if (inSharedCard) {
       document.querySelector("#shared-post [data-save-post]")?.focus();
@@ -781,7 +781,17 @@ document.querySelector("#clear-shelf-selection").onclick = () => {
   (firstBook ?? search).focus();
 };
 
-function render() {
+function render({keepCommentDrafts = false} = {}) {
+  // Bookmark toggles redraw cards. Keep open comments and unsent text in memory only.
+  const commentDrafts = new Map();
+  if (keepCommentDrafts) {
+    for (const discussion of posts.querySelectorAll("details[data-comment-post]")) {
+      const value = discussion.querySelector("input").value;
+      if (discussion.open || value) {
+        commentDrafts.set(discussion.dataset.commentPost, {open:discussion.open, value});
+      }
+    }
+  }
   const showCompose = view === "new" || editingPost !== null;
   const headings = {
     feed:["Okuma akışın","Altını çizdiğin satırlar ve sende bıraktıkları."],
@@ -844,16 +854,16 @@ function render() {
       section.className = "book-group";
       section.setAttribute("aria-label", book + " · " + author);
       section.append(element("h2", book), element("small", author + " · " + group.length + " alıntı"));
-      for (const post of group) section.append(feedCard(post, false));
+      for (const post of group) section.append(feedCard(post, false, commentDrafts.get(post.id)));
       posts.append(section);
     }
   } else {
-    for (const post of visible) posts.append(feedCard(post));
+    for (const post of visible) posts.append(feedCard(post, true, commentDrafts.get(post.id)));
   }
   renderSharedPost();
 }
 
-function feedCard(post, showBook = true) {
+function feedCard(post, showBook = true, commentDraft) {
   const card = quoteCard(post, showBook);
   const save = saveButton(post);
   const actions = element("div", "");
@@ -876,6 +886,8 @@ function feedCard(post, showBook = true) {
   }
   card.append(actions);
   const discussion = element("details", "");
+  discussion.dataset.commentPost = post.id;
+  discussion.open = commentDraft?.open ?? false;
   discussion.append(element("summary", "Yorumlar (" + post.comments.length + ")"));
   for (const comment of post.comments) discussion.append(element("p", comment));
   const form = element("form", "");
@@ -883,6 +895,7 @@ function feedCard(post, showBook = true) {
   const input = element("input", "");
   input.required = true;
   input.maxLength = 400;
+  input.value = commentDraft?.value ?? "";
   label.append(input);
   form.append(label, element("button", "Yorum ekle"));
   form.onsubmit = event => {
